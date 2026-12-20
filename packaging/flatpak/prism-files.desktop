@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Prism Files
+GenericName=File Manager
+GenericName[ru]=Файловый менеджер
+Comment=Modern file manager with tabs, dual pane, preview and tags
+Comment[ru]=Современный файловый менеджер: вкладки, две панели, предпросмотр, метки
+Exec=prism-files %U
+Icon=prism-files
+Terminal=false
+StartupNotify=true
+StartupWMClass=Prism-files
+Categories=System;FileTools;FileManager;Utility;
+MimeType=inode/directory;

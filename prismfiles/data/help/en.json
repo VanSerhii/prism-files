@@ -1,0 +1,72 @@
+{
+"title": "Prism Files Help",
+"search": "Search help…",
+"sections": [
+{
+"id": "start",
+"icon": "home",
+"title": "Getting started",
+"html": "<p class=\"lead\">Prism Files is a file manager for Ubuntu and Linux Mint: tabs and dual panes, preview, fast search, color tags, drives, local network and cloud storage — all in one window.</p>\n{img:window}\n<ol>\n<li><b>Navigation buttons</b> — back, forward, up one level, refresh.</li>\n<li><b>Address bar</b> — the path as “breadcrumbs”: click any part to jump there. Ctrl+L lets you type a path.</li>\n<li><b>Search</b> — filters the current folder as you type; Enter searches all subfolders.</li>\n<li><b>Sidebar</b> — quick access, drives, network and clouds, color tags.</li>\n<li><b>Tabs</b> — each has its own folder and history; “+” opens “This computer”.</li>\n<li><b>Files and folders</b> — icons, list or details (Ctrl+1 / 2 / 3).</li>\n<li><b>Preview</b> — image, text and properties of the selected file (Alt+P).</li>\n<li><b>Status bar</b> — how much is selected and how much free space the drive has.</li>\n</ol>\n<p class=\"tip\">&nbsp;Tip: almost everything has a context menu — right-click a file, folder, empty space, tab or sidebar item.&nbsp;</p>"
+},
+{
+"id": "new",
+"icon": "star",
+"title": "What's new in 1.1",
+"html": "<p class=\"lead\">What's new in Prism Files 1.1.</p>\n<h2>Operations and reliability</h2>\n<ul>\n<li><b>Operation queue.</b> Several copies to the same disk run one after another — that is faster. The “Operations” window (<b>Ctrl+Shift+O</b> or the percentage icon on the toolbar): pause, cancel, queue order, “Start now”.</li>\n<li><b>Safe mode.</b> If the app closed unexpectedly, next time it opens without thumbnails, transparency and preview. “Normal mode” brings everything back; your settings are not changed. To start it manually: right-click the app icon → “Safe Mode”.</li>\n<li><b>Qt self-repair.</b> If the Qt libraries are damaged, the app reinstalls the tested version by itself (internet required). Manually: <span class=\"key\">&nbsp;prism-files --repair&nbsp;</span>.</li>\n</ul>\n<h2>Viewing</h2>\n<ul>\n<li><b>Quick look (Space):</b> mouse wheel zooms, drag to pan, double-click for 100%; GIFs are animated; PDFs page with PgUp/PgDn; video and music show duration, resolution and tags; archives and folders show their contents; Markdown is rendered.</li>\n<li><b>Gallery</b> (<b>Ctrl+4</b>): photos as tiles in their own proportions, with the date on the first photo of each day. Folders that are mostly photos open as a gallery automatically (can be turned off in Settings).</li>\n</ul>\n<h2>Dual pane and tabs</h2>\n<ul>\n<li><b>Compare panes</b> (<b>Ctrl+Shift+E</b>): what exists only on the left or right and what is newer; buttons “Copy → right”, “← left” and “Synchronize”. Nothing is deleted.</li>\n<li>Drop files right onto a tab (hold over it and it opens). A folder dropped on the empty part of the tab strip opens as a new tab. Drag a tab down into the other pane or choose “Move to the other pane”.</li>\n</ul>\n<h2>Search and renaming</h2>\n<ul>\n<li>Search results have <b>filters</b>: type, size, date. “Search in contents” now also looks inside PDFs and Word/LibreOffice documents. <b>“Save search”</b> adds it to the sidebar.</li>\n<li><b>Batch rename</b> (F2 on several files): by date taken from EXIF (numbered on duplicates), regular expressions (<b>$1</b> is a group), numbering ordered by date.</li>\n</ul>\n<h2>Cloud and NAS</h2>\n<ul>\n<li>Files on cloud drives get badges: cloud (only in the cloud), check (on this device), half circle (partly downloaded), arrow (uploading). Right-click → <b>“Always keep on this device”</b> downloads files in advance so they open without internet.</li>\n<li><b>NAS in one click:</b> the app remembers the NAS folders you connected and connects them all with one click in the sidebar. An unavailable NAS turns grey, and after the computer wakes up the folders reconnect by themselves.</li>\n</ul>\n<h2>Installation</h2>\n<p>Besides <span class=\"key\">&nbsp;./install.sh&nbsp;</span> there is a <b>.deb</b> package on the GitHub releases page — open it with a double-click; it also updates from inside the app.</p>"
+},
+{
+"id": "nav",
+"icon": "dual",
+"title": "Tabs and dual panes",
+"html": "<p class=\"lead\">Work with several folders at once — like Total Commander, only simpler.</p>\n{img:dual}\n<h2>Tabs</h2>\n<ul>\n<li><b>Ctrl+T</b> or “+” — new tab; it opens on “This computer”, where folders, drives and clouds are visible at once.</li>\n<li><b>Middle-click</b> a folder to open it in a new tab. <b>Ctrl+W</b> closes a tab, <b>Ctrl+Shift+T</b> reopens a closed one.</li>\n<li>Right-click a tab to duplicate it, open it in the other pane, close other tabs or tabs to the right.</li>\n</ul>\n<h2>Dual panes</h2>\n<ol>\n<li><b>F3</b> turns on the second pane. The active pane (1) is highlighted — places from the sidebar open there.</li>\n<li>Click a pane (2) to make it active. Or right-click a sidebar item and choose “Open in left/right pane” — for example, Yandex Disk on the left and MEGA on the right.</li>\n</ol>\n<p><b>F7</b> copies the selection to the other pane, <b>F8</b> moves it. You can also simply drag files from pane to pane.</p>"
+},
+{
+"id": "files",
+"icon": "copy",
+"title": "Working with files",
+"html": "<p class=\"lead\">Copy, move, rename, archives and undo.</p>\n<ul>\n<li><b>Ctrl+C / Ctrl+X / Ctrl+V</b> — copy, cut, paste. Works between apps too: paste files into mail or a messenger, drag them to the desktop.</li>\n<li><b>Drag and drop</b> — into another folder, pane, tab, sidebar item or another application.</li>\n<li><b>F2</b> — rename; with several files selected — <b>batch rename</b>: replace text, add to the start or end, numbered template, letter case.</li>\n<li><b>Ctrl+Z</b> — undo the last action: copy, move, rename or moving to the trash.</li>\n<li><b>Ctrl+Shift+N</b> — new folder; “New document” in the context menu creates a file from your Templates folder.</li>\n<li><b>Compress to ZIP</b> and <b>Extract here</b> — archives right from the context menu.</li>\n<li><b>Delete</b> — move to trash (Ctrl+Z brings it back), <b>Shift+Delete</b> — delete permanently.</li>\n<li>If a file with the same name exists, you choose: replace, skip, keep both or merge folders.</li>\n</ul>\n<h2>The copy window</h2>\n{img:copy}\n<ol>\n<li>Animation: files fly from folder to folder, the destination fills up; a green check mark appears when done.</li>\n<li>Percent complete and a smooth progress bar.</li>\n<li>Tiles: speed, time left, amount processed, number of files.</li>\n<li>Speed graph over the whole operation. “Pause” and “Cancel” are always at hand.</li>\n</ol>"
+},
+{
+"id": "search",
+"icon": "search",
+"title": "Search and tags",
+"html": "<p class=\"lead\">Find things in seconds and mark what matters with color.</p>\n{img:search}\n<ol>\n<li><b>Ctrl+F</b> — the search field. The current folder is filtered instantly as you type.</li>\n<li><b>Enter</b> — search all subfolders; results open as a separate page with the same context menu.</li>\n<li><b>Color tags</b> — right-click → “Tags”. The “Tags” list in the sidebar shows every file with that color, wherever it is.</li>\n</ol>\n<h2>Folder colors</h2>\n<p>A common color for all folders is chosen in Settings, and a color for one folder in its context menu (“Folder color”). Besides ready-made colors there is “Custom color…” with a full palette.</p>"
+},
+{
+"id": "preview",
+"icon": "preview",
+"title": "Preview and viewing",
+"html": "{img:preview}\n<ol>\n<li><b>Preview pane</b> (Alt+P): images, the beginning of text files, size, type, dates, permissions. For a folder — its size and number of files (counted in the background).</li>\n<li><b>Space</b> — quick look in a large window; arrow keys switch to neighbouring files.</li>\n</ol>\n<p>Thumbnails are made for photos, videos and PDFs; you can turn them off in Settings. Icon size — <b>Ctrl+mouse wheel</b>.</p>\n<p>Double-click opens a file with the default app; “Open with” lets you pick another. Default apps per file type are set in “Settings → Default applications”.</p>"
+},
+{
+"id": "drives",
+"icon": "drive",
+"title": "Drives and devices",
+"html": "<p class=\"lead\">The “This computer” page and the “Drives” sidebar section show every storage device, even unmounted ones.</p>\n{img:drives}\n<p>The program detects the kind of drive — by its bus, model and size — and draws a clear icon: system disk, NVMe, SSD, hard drive, external drives, USB flash drive, memory card and more.</p>\n<ul>\n<li><b>Mount</b> — click an unmounted drive. Windows (NTFS) and macOS (APFS) partitions work too; for APFS the program offers to install a driver.</li>\n<li><b>Unmount / Safely remove</b> — the ⏏ icon next to the drive or the context menu.</li>\n<li><b>Usage bar</b>: blue — enough space, orange — getting low, red — almost full.</li>\n<li><b>Disk usage analysis</b> — in the drive or folder menu: shows clearly what takes up the most space.</li>\n</ul>"
+},
+{
+"id": "network",
+"icon": "network",
+"title": "Network, NAS and clouds",
+"html": "<p class=\"lead\">The local network, NAS storage and cloud drives open like ordinary folders.</p>\n{img:cloud}\n<h2>Local network</h2>\n<ul>\n<li><b>Browse network</b> finds Windows and macOS computers, NAS devices and shared folders by itself, like Explorer.</li>\n<li>When signing in you can tick “Remember password” — it is kept in the system’s secure keyring.</li>\n<li>A NAS can be pinned to the sidebar with its folders; unmount one folder or all at once.</li>\n</ul>\n<h2>Clouds and servers</h2>\n<p>“Connect network drive…” — Google Drive, Yandex Disk, OneDrive, Dropbox, MEGA, FTP, SFTP, Windows shares (SMB) and WebDAV/Nextcloud. For clouds a browser opens to sign in; for servers you enter the address and password.</p>\n<ul>\n<li>Connected clouds appear in the sidebar and on the “This computer” page.</li>\n<li>Opened files are cached on the computer, so they reopen quickly.</li>\n<li><b>Deleting in a cloud</b> sends files to the service’s own trash (MEGA, Google, Yandex, Dropbox, OneDrive) — restore them on the website. FTP, SFTP, SMB and WebDAV have no trash — the program warns you.</li>\n<li>If a service (for example, MEGA) needs a newer rclone, the program offers to download it.</li>\n<li>Google sometimes limits rclone’s shared sign-in key (“rate_limit_exceeded”). Try again later or enter your own Google key with “Own Google key…”.</li>\n</ul>"
+},
+{
+"id": "look",
+"icon": "palette",
+"title": "Appearance and settings",
+"html": "{img:themes}\n<ol>\n<li><b>Style</b>: “Auto” follows the system; or choose the Ubuntu look (rounded, soft selection) or the Linux Mint look (stricter, solid selection). Light and dark themes are available.</li>\n<li><b>Accent color</b> — from the system, from the set, or “Custom color…” with a full palette.</li>\n<li><b>Transparency</b> of the window and menus. The file list stays more solid than the panels so text is easy to read.</li>\n</ol>\n<h2>More in Settings</h2>\n<ul>\n<li><b>Language</b> — 10 languages; the system language is used by default.</li>\n<li>Show hidden files (Ctrl+H), thumbnails, confirm moving to trash.</li>\n<li>Default applications for file types, and opening folders in Prism Files by default.</li>\n<li>The program remembers the window size and position, open panes and view.</li>\n<li><b>Updates</b>: once a day the program checks GitHub for new versions; manually — menu → “Check for updates…”. Updating takes one click and keeps your settings.</li></ul>"
+},
+{
+"id": "keys",
+"icon": "settings",
+"title": "Keyboard shortcuts",
+"html": "<p class=\"lead\">Every action is available from the keyboard too.</p>\n{shortcuts}"
+},
+{
+"id": "trouble",
+"icon": "info",
+"title": "Troubleshooting",
+"html": "<h2>Report a problem</h2><p>Menu → “Report a problem…” prepares a report for the author. It contains <b>only technical information</b>: program and system versions, desktop type, appearance settings, which system tools are installed and recent program errors. <b>Not included</b>: your files, file and folder names, user and computer name, passwords, accounts, server addresses, IP and e-mail — the program replaces them with &lt;…&gt;.</p><p>Before sending you see the whole report and can edit it. Nothing is sent automatically: “Open on GitHub” opens a new issue in the Prism Files project in your browser, and you publish it yourself. <b>GitHub issues are public</b>, and a free GitHub account is needed. You can also save the report to a file or copy it.</p><ul>\n<li><b>Log file</b>: <span class=\"key\">&nbsp;{log}&nbsp;</span>. If the window stops responding for a while, the program automatically writes what it was busy with — send that entry to the developer.</li>\n<li><b>Terminal opens in the wrong folder</b> — the program starts your default terminal with the folder; the log shows the exact command.</li>\n<li><b>A cloud won’t connect</b> — the error text is shown right in the connect window; MEGA may need “Install latest rclone”.</li>\n<li><b>A drive won’t mount</b> — for NTFS the program tries several ways, including read-only (if Windows was not fully shut down).</li>\n<li><b>Reinstall</b>: unpack the archive and run <span class=\"key\">&nbsp;./install.sh&nbsp;</span>; remove with <span class=\"key\">&nbsp;./uninstall.sh&nbsp;</span>. Settings are kept when reinstalling.</li>\n</ul>"
+}
+]
+}

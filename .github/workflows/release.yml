@@ -1,0 +1,64 @@
+# Выпуск: отправьте тег вида v1.2.0 (git tag v1.2.0 && git push origin v1.2.0) —
+# соберутся архив, пакет .deb и контрольные суммы, и появится выпуск на GitHub.
+# Программы пользователей увидят его через «Проверить обновления» или в течение суток.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Версия совпадает с тегом
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          V="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' prismfiles/__init__.py)"
+          test "v$V" = "${GITHUB_REF_NAME}" || { echo "Тег ${GITHUB_REF_NAME}, а в __init__.py $V"; exit 1; }
+      - name: Сборка архива и .deb
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq dpkg-dev
+          echo n | ./release.sh
+      - name: Описание из CHANGELOG
+        run: |
+          V="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' prismfiles/__init__.py)"
+          awk -v v="## $V" '$0==v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md
+      - name: Выпуск на GitHub
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/prism-files* dist/SHA256SUMS \
+            --title "Prism Files ${GITHUB_REF_NAME#v}" --notes-file notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/
+
+  flatpak:
+    # экспериментально: ошибка здесь не останавливает выпуск
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - name: Модуль PySide6 для Flatpak
+        working-directory: packaging/flatpak
+        run: |
+          pip install --quiet requirements-parser pyyaml
+          curl -sSLO https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/master/pip/flatpak-pip-generator.py
+          python3 flatpak-pip-generator.py --runtime=org.freedesktop.Sdk//24.08 \
+            "PySide6-Essentials==$(cat ../../prismfiles/data/qt-version)" -o python3-pyside6
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: prism-files.flatpak
+          manifest-path: packaging/flatpak/io.github.vanserhii.PrismFiles.yml
+          cache-key: flatpak-${{ github.sha }}

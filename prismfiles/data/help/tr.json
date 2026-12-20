@@ -1,0 +1,72 @@
+{
+"title": "Prism Files Yardım",
+"search": "Yardımda ara…",
+"sections": [
+{
+"id": "start",
+"icon": "home",
+"title": "Başlarken",
+"html": "<p class=\"lead\">Prism Files, Ubuntu ve Linux Mint için bir dosya yöneticisidir: sekmeler ve çift panel, önizleme, hızlı arama, renkli etiketler, diskler, yerel ağ ve bulut — hepsi tek pencerede.</p>\n{img:window}\n<ol>\n<li><b>Gezinme düğmeleri</b> — geri, ileri, bir üst klasör, yenile.</li>\n<li><b>Adres çubuğu</b> — yol «iz» biçiminde: oraya gitmek için herhangi bir parçaya tıklayın. Ctrl+L — yolu elle yazın.</li>\n<li><b>Arama</b> — yazarken geçerli klasörü süzer; Enter tüm alt klasörlerde arar.</li>\n<li><b>Kenar çubuğu</b> — hızlı erişim, diskler, ağ ve bulut, renkli etiketler.</li>\n<li><b>Sekmeler</b> — her birinin kendi klasörü ve geçmişi vardır; «+» «Bu bilgisayar»ı açar.</li>\n<li><b>Dosyalar ve klasörler</b> — simgeler, liste veya ayrıntılar (Ctrl+1 / 2 / 3).</li>\n<li><b>Önizleme</b> — seçili dosyanın görüntüsü, metni ve özellikleri (Alt+P).</li>\n<li><b>Durum çubuğu</b> — ne kadarının seçili olduğu ve diskte ne kadar boş alan kaldığı.</li>\n</ol>\n<p class=\"tip\">&nbsp;İpucu: neredeyse her şeyin bağlam menüsü vardır — dosyaya, klasöre, boş alana, sekmeye veya kenar çubuğu öğesine sağ tıklayın.&nbsp;</p>"
+},
+{
+"id": "new",
+"icon": "star",
+"title": "1.1 sürümündeki yenilikler",
+"html": "<p class=\"lead\">Prism Files 1.1'deki yenilikler.</p>\n<h2>İşlemler ve güvenilirlik</h2>\n<ul>\n<li><b>İşlem sırası.</b> Aynı diske yapılan birkaç kopyalama sırayla yürür — böylesi daha hızlı. «İşlemler» penceresi (<b>Ctrl+Shift+O</b> veya araç çubuğundaki yüzde simgesi): duraklat, iptal, sıra düzeni, «Şimdi başlat».</li>\n<li><b>Güvenli mod.</b> Program beklenmedik şekilde kapandıysa bir sonraki açılışta küçük resimler, saydamlık ve önizleme olmadan açılır. «Normal mod» her şeyi geri getirir; ayarlarınız değişmez. Elle: simgeye sağ tık → «Güvenli mod».</li>\n<li><b>Qt kendini onarma.</b> Qt kitaplıkları bozulursa program test edilmiş sürümü kendisi yeniden kurar (internet gerekir). Elle: <span class=\"key\">&nbsp;prism-files --repair&nbsp;</span>.</li>\n</ul>\n<h2>Görüntüleme</h2>\n<ul>\n<li><b>Hızlı bakış (Boşluk):</b> tekerlek yakınlaştırır, sürükleme kaydırır, çift tık %100; GIF'ler hareketli; PDF sayfaları PgUp/PgDn ile; video ve müzikte süre, çözünürlük, etiketler; arşiv ve klasörlerde içerik; Markdown biçimlendirilmiş.</li>\n<li><b>Galeri</b> (<b>Ctrl+4</b>): fotoğraflar kendi oranlarında karolar halinde, her günün ilk fotoğrafında tarih. Çoğunlukla fotoğraf içeren klasörler kendiliğinden galeri olarak açılır (kapatılabilir).</li>\n</ul>\n<h2>İki panel ve sekmeler</h2>\n<ul>\n<li><b>Panelleri karşılaştır</b> (<b>Ctrl+Shift+E</b>): yalnızca solda veya sağda olanlar ve hangisinin daha yeni olduğu; «Kopyala → sağa», «← sola» ve «Eşitle» düğmeleri. Hiçbir şey silinmez.</li>\n<li>Dosyaları doğrudan bir sekmeye bırakabilirsiniz (üzerinde bekleyin, açılır). Sekme şeridinin boş yerine bırakılan klasör yeni sekmede açılır. Bir sekmeyi aşağı, diğer panele sürükleyin veya «Diğer panele taşı»yı seçin.</li>\n</ul>\n<h2>Arama ve yeniden adlandırma</h2>\n<ul>\n<li>Arama sonuçlarında <b>filtreler</b> var: tür, boyut, tarih. «İçerikte ara» artık PDF ve Word/LibreOffice belgelerinin içinde de arar. <b>«Aramayı kaydet»</b> onu kenar çubuğuna ekler.</li>\n<li><b>Toplu yeniden adlandırma</b> (birkaç dosyada F2): EXIF çekim tarihine göre, düzenli ifadeler (<b>$1</b> = grup), tarihe göre numaralandırma.</li>\n</ul>\n<h2>Bulut ve NAS</h2>\n<ul>\n<li>Bulut disklerindeki dosyalarda simgeler var: bulut (yalnızca bulutta), onay (bu cihazda), yarım daire (kısmen), ok (gönderiliyor). Sağ tık → <b>«Her zaman bu cihazda tut»</b> dosyaları önceden indirir, internetsiz açılırlar.</li>\n<li><b>Tek tıkla NAS:</b> program bağlanan NAS klasörlerini hatırlar ve tek tıkla hepsini bağlar. Erişilemeyen NAS gri görünür; bilgisayar uykudan uyanınca klasörler kendiliğinden yeniden bağlanır.</li>\n</ul>\n<h2>Kurulum</h2>\n<p><span class=\"key\">&nbsp;./install.sh&nbsp;</span> dışında GitHub sürümler sayfasında bir <b>.deb</b> paketi de var — çift tıklayarak açın; o da programın içinden güncellenir.</p>"
+},
+{
+"id": "nav",
+"icon": "dual",
+"title": "Sekmeler ve çift panel",
+"html": "<p class=\"lead\">Birden çok klasörle aynı anda çalışın — Total Commander gibi, ama daha basit.</p>\n{img:dual}\n<h2>Sekmeler</h2>\n<ul>\n<li><b>Ctrl+T</b> veya «+» — yeni sekme; klasörlerin, disklerin ve bulutların hemen göründüğü «Bu bilgisayar» sayfasında açılır.</li>\n<li>Bir klasöre <b>orta tık</b> — yeni sekmede açar. <b>Ctrl+W</b> kapatır, <b>Ctrl+Shift+T</b> kapatılan sekmeyi geri getirir.</li>\n<li>Sekmeye sağ tık — çoğalt, diğer panelde aç, diğerlerini veya sağdakileri kapat.</li>\n</ul>\n<h2>Çift panel</h2>\n<ol>\n<li><b>F3</b> ikinci paneli açar. Etkin panel (1) vurgulanır — kenar çubuğundaki yerler orada açılır.</li>\n<li>Etkinleştirmek için bir panele (2) tıklayın. Ya da kenar çubuğu öğesine sağ tıklayıp «Sol/Sağ panelde aç»ı seçin — örneğin solda Yandex Disk, sağda MEGA.</li>\n</ol>\n<p><b>F7</b> seçimi diğer panele kopyalar, <b>F8</b> taşır. Dosyaları panelden panele sürükleyebilirsiniz de.</p>"
+},
+{
+"id": "files",
+"icon": "copy",
+"title": "Dosyalarla çalışmak",
+"html": "<p class=\"lead\">Kopyalama, taşıma, yeniden adlandırma, arşivler ve geri alma.</p>\n<ul>\n<li><b>Ctrl+C / Ctrl+X / Ctrl+V</b> — kopyala, kes, yapıştır. Programlar arasında da çalışır: dosyaları e-postaya veya mesajlaşma uygulamasına yapıştırın, masaüstüne sürükleyin.</li>\n<li><b>Sürükle ve bırak</b> — başka bir klasöre, panele, sekmeye, kenar çubuğu öğesine veya başka bir programa.</li>\n<li><b>F2</b> — yeniden adlandır; birden çok dosyada — <b>toplu yeniden adlandırma</b>: metni değiştir, başa veya sona ekle, numaralı şablon, büyük/küçük harf.</li>\n<li><b>Ctrl+Z</b> — son işlemi geri al: kopyalama, taşıma, yeniden adlandırma veya çöpe atma.</li>\n<li><b>Ctrl+Shift+N</b> — yeni klasör; bağlam menüsündeki «Yeni belge» Şablonlar klasöründen dosya oluşturur.</li>\n<li><b>ZIP olarak sıkıştır</b> ve <b>Buraya çıkar</b> — doğrudan bağlam menüsünden.</li>\n<li><b>Delete</b> — çöpe (Ctrl+Z geri getirir), <b>Shift+Delete</b> — kalıcı olarak sil.</li>\n<li>Aynı adlı dosya varsa seçersiniz: değiştir, atla, ikisini de tut veya klasörleri birleştir.</li>\n</ul>\n<h2>Kopyalama penceresi</h2>\n{img:copy}\n<ol>\n<li>Animasyon: dosyalar klasörden klasöre uçar, hedef dolar; bitince yeşil onay işareti çıkar.</li>\n<li>Yüzde ve akıcı ilerleme çubuğu.</li>\n<li>Kutucuklar: hız, kalan süre, işlenen miktar, dosya sayısı.</li>\n<li>İşlem boyunca hız grafiği. «Duraklat» ve «İptal» her zaman elinizin altında.</li>\n</ol>"
+},
+{
+"id": "search",
+"icon": "search",
+"title": "Arama ve etiketler",
+"html": "<p class=\"lead\">Aradığınızı saniyeler içinde bulun ve önemli olanı renkle işaretleyin.</p>\n{img:search}\n<ol>\n<li><b>Ctrl+F</b> — arama alanı. Yazarken geçerli klasör anında süzülür.</li>\n<li><b>Enter</b> — tüm alt klasörlerde ara; sonuçlar aynı bağlam menüsüyle ayrı bir sayfada açılır.</li>\n<li><b>Renkli etiketler</b> — sağ tık → «Etiketler». Kenar çubuğundaki «Etiketler» listesi o renkteki tüm dosyaları, nerede olurlarsa olsunlar gösterir.</li>\n</ol>\n<h2>Klasör renkleri</h2>\n<p>Tüm klasörler için ortak renk ayarlardan, tek bir klasörün rengi ise onun bağlam menüsünden («Klasör rengi») seçilir. Hazır renklerin yanında tam paletli «Özel renk…» da vardır.</p>"
+},
+{
+"id": "preview",
+"icon": "preview",
+"title": "Önizleme ve görüntüleme",
+"html": "{img:preview}\n<ol>\n<li><b>Önizleme paneli</b> (Alt+P): görüntüler, metin dosyalarının başı, boyut, tür, tarihler, izinler. Klasör için — boyutu ve dosya sayısı (arka planda hesaplanır).</li>\n<li><b>Boşluk</b> — büyük pencerede hızlı görünüm; ok tuşlarıyla komşu dosyalara geçilir.</li>\n</ol>\n<p>Fotoğraf, video ve PDF için küçük resimler oluşturulur; ayarlardan kapatılabilir. Simge boyutu — <b>Ctrl+fare tekerleği</b>.</p>\n<p>Çift tık dosyayı varsayılan programla açar; «Birlikte aç» başka birini seçmenizi sağlar. Dosya türlerine göre varsayılan programlar «Ayarlar → Varsayılan uygulamalar» bölümündedir.</p>"
+},
+{
+"id": "drives",
+"icon": "drive",
+"title": "Diskler ve aygıtlar",
+"html": "<p class=\"lead\">«Bu bilgisayar» sayfası ve kenar çubuğundaki «Diskler» bölümü, bağlanmamış olanlar dahil tüm sürücüleri gösterir.</p>\n{img:drives}\n<p>Program sürücünün türünü — veri yolu, model ve boyuta göre — kendisi tanır ve anlaşılır bir simge çizer: sistem diski, NVMe, SSD, sabit disk, harici diskler, USB bellek, hafıza kartı ve diğerleri.</p>\n<ul>\n<li><b>Bağla</b> — bağlanmamış bir diske tıklayın. Windows (NTFS) ve macOS (APFS) bölümleri de çalışır; APFS için program bir sürücü kurmayı önerir.</li>\n<li><b>Ayır / Güvenle kaldır</b> — diskin yanındaki ⏏ simgesi veya bağlam menüsü.</li>\n<li><b>Doluluk çubuğu</b>: mavi — yeterli alan, turuncu — azalıyor, kırmızı — neredeyse dolu.</li>\n<li><b>Disk kullanım analizi</b> — disk veya klasör menüsünde: en çok neyin yer kapladığını gösterir.</li>\n</ul>"
+},
+{
+"id": "network",
+"icon": "network",
+"title": "Ağ, NAS ve bulut",
+"html": "<p class=\"lead\">Yerel ağ, NAS ve bulut sürücüleri sıradan klasörler gibi açılır.</p>\n{img:cloud}\n<h2>Yerel ağ</h2>\n<ul>\n<li><b>Ağa göz at</b>, Gezgin gibi Windows ve macOS bilgisayarları, NAS’ları ve paylaşılan klasörleri kendisi bulur.</li>\n<li>Oturum açarken «Parolayı hatırla»yı işaretleyebilirsiniz — parola sistemin güvenli anahtarlığında saklanır.</li>\n<li>Bir NAS klasörleriyle birlikte kenar çubuğuna sabitlenebilir; bir klasörü veya tümünü ayırın.</li>\n</ul>\n<h2>Bulut ve sunucular</h2>\n<p>«Ağ sürücüsü bağla…» — Google Drive, Yandex Disk, OneDrive, Dropbox, MEGA, FTP, SFTP, Windows paylaşımları (SMB) ve WebDAV/Nextcloud. Bulut için oturum açmak üzere tarayıcı açılır; sunucular için adres ve parola girersiniz.</p>\n<ul>\n<li>Bağlı bulutlar kenar çubuğunda ve «Bu bilgisayar» sayfasında görünür.</li>\n<li>Açılan dosyalar bilgisayarda önbelleğe alınır, tekrar hızlı açılır.</li>\n<li><b>Bulutta silmek</b> dosyaları hizmetin kendi çöp kutusuna gönderir (MEGA, Google, Yandex, Dropbox, OneDrive) — web sitesinden geri yüklenebilir. FTP, SFTP, SMB ve WebDAV’da çöp kutusu yoktur — program uyarır.</li>\n<li>Bir hizmet (ör. MEGA) daha yeni bir rclone gerektiriyorsa program indirmeyi önerir.</li>\n<li>Google bazen rclone’un ortak oturum açma anahtarını sınırlar («rate_limit_exceeded»). Daha sonra deneyin veya «Kendi Google anahtarım…» ile kendi anahtarınızı girin.</li>\n</ul>"
+},
+{
+"id": "look",
+"icon": "palette",
+"title": "Görünüm ve ayarlar",
+"html": "{img:themes}\n<ol>\n<li><b>Stil</b>: «Otomatik» sisteme uyar; ya da Ubuntu görünümü (yuvarlak, yumuşak seçim) veya Linux Mint görünümü (daha sade, dolu seçim). Açık ve koyu temalar.</li>\n<li><b>Vurgu rengi</b> — sistemden, hazır setten veya tam paletli «Özel renk…».</li>\n<li><b>Saydamlık</b> — pencere ve menüler için. Metin rahat okunsun diye dosya listesi panellerden daha az saydam kalır.</li>\n</ol>\n<h2>Ayarlarda ayrıca</h2>\n<ul>\n<li><b>Dil</b> — 10 dil; varsayılan olarak sistem dili.</li>\n<li>Gizli dosyalar (Ctrl+H), küçük resimler, çöpe atma onayı.</li>\n<li>Dosya türlerine göre varsayılan programlar ve klasörleri varsayılan olarak Prism Files’ta açma.</li>\n<li>Program pencere boyutunu ve konumunu, açık panelleri ve görünümü hatırlar.</li>\n<li><b>Güncellemeler</b>: program günde bir kez GitHub’da yeni sürüm arar; elle — menü → «Güncellemeleri denetle…». Tek tıkla güncellenir, ayarlar korunur.</li></ul>"
+},
+{
+"id": "keys",
+"icon": "settings",
+"title": "Klavye kısayolları",
+"html": "<p class=\"lead\">Tüm işlemler klavyeyle de yapılabilir.</p>\n{shortcuts}"
+},
+{
+"id": "trouble",
+"icon": "info",
+"title": "Sorun giderme",
+"html": "<h2>Sorun bildir</h2><p>Menü → «Sorun bildir…» yazar için bir rapor hazırlar. Raporda <b>yalnızca teknik bilgiler</b> bulunur: program ve sistem sürümleri, masaüstü türü, görünüm ayarları, kurulu sistem araçları ve programın son hataları. <b>Yer almaz</b>: dosyalarınız, dosya ve klasör adları, kullanıcı ve bilgisayar adı, parolalar, hesaplar, sunucu adresleri, IP ve e-posta — program bunları &lt;…&gt; ile değiştirir.</p><p>Göndermeden önce raporun tamamını görür ve değiştirebilirsiniz. Hiçbir şey kendiliğinden gönderilmez: «GitHub'da aç» tarayıcıda Prism Files projesinde yeni bir kayıt (issue) açar, yayımlayan sizsiniz. <b>GitHub kayıtları herkese açıktır</b>, ücretsiz bir GitHub hesabı gerekir. Raporu dosyaya kaydedebilir veya kopyalayabilirsiniz.</p><ul>\n<li><b>Günlük</b>: <span class=\"key\">&nbsp;{log}&nbsp;</span>. Pencere bir süre yanıt vermezse program neyle meşgul olduğunu otomatik olarak buraya yazar — bu kaydı geliştiriciye gönderin.</li>\n<li><b>Terminal yanlış klasörde açılıyor</b> — program varsayılan terminalinizi klasörle başlatır; günlükte tam komut görünür.</li>\n<li><b>Bulut bağlanmıyor</b> — hata metni bağlantı penceresinde gösterilir; MEGA için «Güncel rclone’u kur» gerekebilir.</li>\n<li><b>Disk bağlanmıyor</b> — NTFS için program birkaç yol dener, salt okunur dahil (Windows tam kapatılmadıysa).</li>\n<li><b>Yeniden kurulum</b>: arşivi açıp <span class=\"key\">&nbsp;./install.sh&nbsp;</span> çalıştırın; kaldırmak için <span class=\"key\">&nbsp;./uninstall.sh&nbsp;</span>. Ayarlar korunur.</li>\n</ul>"
+}
+]
+}

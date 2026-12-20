@@ -1,0 +1,72 @@
+{
+"title": "Ajuda do Prism Files",
+"search": "Pesquisar na ajuda…",
+"sections": [
+{
+"id": "start",
+"icon": "home",
+"title": "Primeiros passos",
+"html": "<p class=\"lead\">O Prism Files é um gerenciador de arquivos para Ubuntu e Linux Mint: abas e painel duplo, pré-visualização, busca rápida, etiquetas coloridas, discos, rede local e nuvem — tudo numa só janela.</p>\n{img:window}\n<ol>\n<li><b>Botões de navegação</b> — voltar, avançar, subir um nível, atualizar.</li>\n<li><b>Barra de endereço</b> — o caminho em «trilha»: clique em qualquer parte para ir até lá. Ctrl+L — digitar um caminho.</li>\n<li><b>Busca</b> — filtra a pasta atual enquanto você digita; Enter procura em todas as subpastas.</li>\n<li><b>Barra lateral</b> — acesso rápido, discos, rede e nuvem, etiquetas coloridas.</li>\n<li><b>Abas</b> — cada uma com sua pasta e histórico; «+» abre «Este computador».</li>\n<li><b>Arquivos e pastas</b> — ícones, lista ou detalhes (Ctrl+1 / 2 / 3).</li>\n<li><b>Pré-visualização</b> — imagem, texto e propriedades do arquivo selecionado (Alt+P).</li>\n<li><b>Barra de status</b> — quanto está selecionado e quanto espaço livre há no disco.</li>\n</ol>\n<p class=\"tip\">&nbsp;Dica: quase tudo tem menu de contexto — clique com o botão direito num arquivo, pasta, espaço vazio, aba ou item da barra lateral.&nbsp;</p>"
+},
+{
+"id": "new",
+"icon": "star",
+"title": "Novidades da versão 1.1",
+"html": "<p class=\"lead\">Novidades do Prism Files 1.1.</p>\n<h2>Operações e fiabilidade</h2>\n<ul>\n<li><b>Fila de operações.</b> Várias cópias para o mesmo disco são feitas uma após outra — é mais rápido. Janela «Operações» (<b>Ctrl+Shift+O</b> ou o ícone com a percentagem): pausa, cancelar, ordem da fila, «Iniciar agora».</li>\n<li><b>Modo de segurança.</b> Se a aplicação fechou de forma inesperada, da próxima vez abre sem miniaturas, transparência e pré-visualização. «Modo normal» repõe tudo; as definições não mudam. Manualmente: clique direito no ícone → «Modo de segurança».</li>\n<li><b>Autorreparação do Qt.</b> Se as bibliotecas Qt estiverem danificadas, a aplicação reinstala sozinha a versão testada (é preciso internet). Manualmente: <span class=\"key\">&nbsp;prism-files --repair&nbsp;</span>.</li>\n</ul>\n<h2>Visualização</h2>\n<ul>\n<li><b>Vista rápida (Espaço):</b> roda para ampliar, arrastar para mover, duplo clique para 100%; GIF animados; PDF página a página com PgUp/PgDn; vídeo e música com duração, resolução e etiquetas; conteúdo de arquivos e pastas; Markdown formatado.</li>\n<li><b>Galeria</b> (<b>Ctrl+4</b>): fotos em mosaico nas suas proporções, com a data na primeira foto de cada dia. Pastas sobretudo com fotos abrem sozinhas como galeria (pode desligar).</li>\n</ul>\n<h2>Dois painéis e separadores</h2>\n<ul>\n<li><b>Comparar painéis</b> (<b>Ctrl+Shift+E</b>): o que existe só à esquerda ou à direita e o que é mais recente; botões «Copiar → para a direita», «← para a esquerda» e «Sincronizar». Nada é apagado.</li>\n<li>Largue ficheiros diretamente num separador (mantenha por cima e ele abre). Uma pasta largada na parte vazia da barra de separadores abre num separador novo. Arraste um separador para baixo para o outro painel ou escolha «Mover para o outro painel».</li>\n</ul>\n<h2>Pesquisa e mudança de nome</h2>\n<ul>\n<li>Os resultados têm <b>filtros</b>: tipo, tamanho, data. «Pesquisar no conteúdo» procura também em PDF e documentos Word/LibreOffice. <b>«Salvar pesquisa»</b> adiciona-a à barra lateral.</li>\n<li><b>Mudança de nome em lote</b> (F2 em vários ficheiros): pela data da foto (EXIF), expressões regulares (<b>$1</b> = grupo), numeração por data.</li>\n</ul>\n<h2>Nuvem e NAS</h2>\n<ul>\n<li>Os ficheiros dos discos na nuvem têm ícones: nuvem (apenas na nuvem), visto (neste dispositivo), meio círculo (parcial), seta (a enviar). Clique direito → <b>«Manter sempre neste dispositivo»</b> transfere os ficheiros antecipadamente para abrirem sem internet.</li>\n<li><b>NAS num clique:</b> a aplicação lembra as pastas do NAS ligadas e liga-as todas num clique. Um NAS indisponível fica cinzento e, depois da suspensão, as pastas voltam a ligar-se sozinhas.</li>\n</ul>\n<h2>Instalação</h2>\n<p>Além de <span class=\"key\">&nbsp;./install.sh&nbsp;</span> há um pacote <b>.deb</b> na página de versões do GitHub — abra-o com duplo clique; também se atualiza a partir da aplicação.</p>"
+},
+{
+"id": "nav",
+"icon": "dual",
+"title": "Abas e painel duplo",
+"html": "<p class=\"lead\">Trabalhe com várias pastas ao mesmo tempo — como no Total Commander, só que mais simples.</p>\n{img:dual}\n<h2>Abas</h2>\n<ul>\n<li><b>Ctrl+T</b> ou «+» — nova aba; ela abre em «Este computador», onde pastas, discos e nuvens ficam visíveis.</li>\n<li><b>Clique do meio</b> numa pasta — abrir numa nova aba. <b>Ctrl+W</b> fecha, <b>Ctrl+Shift+T</b> reabre uma aba fechada.</li>\n<li>Botão direito numa aba — duplicar, abrir no outro painel, fechar as outras ou as da direita.</li>\n</ul>\n<h2>Painel duplo</h2>\n<ol>\n<li><b>F3</b> liga o segundo painel. O painel ativo (1) fica destacado — é nele que abrem os locais da barra lateral.</li>\n<li>Clique num painel (2) para ativá-lo. Ou clique com o botão direito num item da barra lateral → «Abrir no painel esquerdo/direito» — por exemplo, Yandex Disk à esquerda e MEGA à direita.</li>\n</ol>\n<p><b>F7</b> copia a seleção para o outro painel, <b>F8</b> move. Você também pode arrastar arquivos de um painel para o outro.</p>"
+},
+{
+"id": "files",
+"icon": "copy",
+"title": "Trabalhando com arquivos",
+"html": "<p class=\"lead\">Copiar, mover, renomear, arquivos compactados e desfazer.</p>\n<ul>\n<li><b>Ctrl+C / Ctrl+X / Ctrl+V</b> — copiar, recortar, colar. Funciona também entre programas: cole arquivos no e-mail ou mensageiro, arraste para a área de trabalho.</li>\n<li><b>Arrastar e soltar</b> — para outra pasta, painel, aba, item da barra lateral ou outro programa.</li>\n<li><b>F2</b> — renomear; com vários arquivos — <b>renomeação em lote</b>: substituir texto, adicionar no início ou no fim, modelo numerado, maiúsculas/minúsculas.</li>\n<li><b>Ctrl+Z</b> — desfazer a última ação: cópia, movimento, renomeação ou envio para a lixeira.</li>\n<li><b>Ctrl+Shift+N</b> — nova pasta; «Novo documento» no menu de contexto cria um arquivo a partir da pasta Modelos.</li>\n<li><b>Compactar em ZIP</b> e <b>Extrair aqui</b> — direto do menu de contexto.</li>\n<li><b>Delete</b> — para a lixeira (Ctrl+Z recupera), <b>Shift+Delete</b> — excluir permanentemente.</li>\n<li>Se já existir um arquivo com o mesmo nome, você escolhe: substituir, pular, manter ambos ou mesclar pastas.</li>\n</ul>\n<h2>A janela de cópia</h2>\n{img:copy}\n<ol>\n<li>Animação: os arquivos voam de pasta em pasta e o destino vai enchendo; no fim aparece um visto verde.</li>\n<li>Porcentagem e barra de progresso suave.</li>\n<li>Blocos: velocidade, tempo restante, quantidade processada, número de arquivos.</li>\n<li>Gráfico de velocidade durante toda a operação. «Pausar» e «Cancelar» sempre à mão.</li>\n</ol>"
+},
+{
+"id": "search",
+"icon": "search",
+"title": "Busca e etiquetas",
+"html": "<p class=\"lead\">Encontre o que precisa em segundos e marque o importante com cor.</p>\n{img:search}\n<ol>\n<li><b>Ctrl+F</b> — campo de busca. A pasta atual é filtrada na hora enquanto você digita.</li>\n<li><b>Enter</b> — busca em todas as subpastas; os resultados abrem numa página própria com o mesmo menu de contexto.</li>\n<li><b>Etiquetas coloridas</b> — botão direito → «Etiquetas». A lista «Etiquetas» na barra lateral mostra todos os arquivos daquela cor, onde quer que estejam.</li>\n</ol>\n<h2>Cor das pastas</h2>\n<p>Uma cor comum para todas as pastas é escolhida nas configurações, e a de uma pasta específica no menu de contexto dela («Cor da pasta»). Além das cores prontas há «Cor personalizada…» com paleta completa.</p>"
+},
+{
+"id": "preview",
+"icon": "preview",
+"title": "Pré-visualização e visualização",
+"html": "{img:preview}\n<ol>\n<li><b>Painel de pré-visualização</b> (Alt+P): imagens, início de arquivos de texto, tamanho, tipo, datas, permissões. Para uma pasta — tamanho e número de arquivos (calculados em segundo plano).</li>\n<li><b>Espaço</b> — visualização rápida numa janela grande; as setas passam para os arquivos vizinhos.</li>\n</ol>\n<p>Miniaturas são criadas para fotos, vídeos e PDFs; podem ser desligadas nas configurações. Tamanho dos ícones — <b>Ctrl+roda do mouse</b>.</p>\n<p>O clique duplo abre com o programa padrão; «Abrir com» permite escolher outro. Programas padrão por tipo são definidos em «Configurações → Aplicativos padrão».</p>"
+},
+{
+"id": "drives",
+"icon": "drive",
+"title": "Discos e dispositivos",
+"html": "<p class=\"lead\">A página «Este computador» e a seção «Discos» da barra lateral mostram todas as unidades, mesmo as não montadas.</p>\n{img:drives}\n<p>O programa identifica o tipo de unidade — pelo barramento, modelo e tamanho — e mostra um ícone claro: disco do sistema, NVMe, SSD, disco rígido, discos externos, pen drive, cartão de memória e outros.</p>\n<ul>\n<li><b>Montar</b> — clique num disco não montado. Partições do Windows (NTFS) e do macOS (APFS) também funcionam; para APFS o programa oferece instalar um driver.</li>\n<li><b>Desmontar / Remover com segurança</b> — o ícone ⏏ ao lado do disco ou o menu de contexto.</li>\n<li><b>Barra de uso</b>: azul — espaço suficiente, laranja — pouco, vermelha — quase cheio.</li>\n<li><b>Análise do espaço ocupado</b> — no menu do disco ou da pasta: mostra o que ocupa mais.</li>\n</ul>"
+},
+{
+"id": "network",
+"icon": "network",
+"title": "Rede, NAS e nuvem",
+"html": "<p class=\"lead\">A rede local, NAS e unidades na nuvem abrem como pastas comuns.</p>\n{img:cloud}\n<h2>Rede local</h2>\n<ul>\n<li><b>Explorar a rede</b> encontra sozinho computadores Windows e macOS, NAS e pastas compartilhadas, como o Explorador.</li>\n<li>Ao entrar você pode marcar «Lembrar senha» — ela fica no chaveiro seguro do sistema.</li>\n<li>Um NAS pode ser fixado na barra lateral com suas pastas; desmonte uma pasta ou todas.</li>\n</ul>\n<h2>Nuvem e servidores</h2>\n<p>«Conectar unidade de rede…» — Google Drive, Yandex Disk, OneDrive, Dropbox, MEGA, FTP, SFTP, pastas do Windows (SMB) e WebDAV/Nextcloud. Para a nuvem abre-se o navegador para entrar; para servidores, você informa endereço e senha.</p>\n<ul>\n<li>As nuvens conectadas aparecem na barra lateral e em «Este computador».</li>\n<li>Arquivos abertos ficam em cache no computador e reabrem rápido.</li>\n<li><b>Excluir na nuvem</b> envia os arquivos para a lixeira do próprio serviço (MEGA, Google, Yandex, Dropbox, OneDrive) — recupere-os no site. FTP, SFTP, SMB e WebDAV não têm lixeira — o programa avisa.</li>\n<li>Se um serviço (por exemplo, MEGA) precisar de um rclone mais novo, o programa oferece baixá-lo.</li>\n<li>O Google às vezes limita a chave de login compartilhada do rclone («rate_limit_exceeded»). Tente mais tarde ou informe sua própria chave Google em «Chave Google própria…».</li>\n</ul>"
+},
+{
+"id": "look",
+"icon": "palette",
+"title": "Aparência e configurações",
+"html": "{img:themes}\n<ol>\n<li><b>Estilo</b>: «Auto» segue o sistema; ou escolha o visual do Ubuntu (arredondado, seleção suave) ou do Linux Mint (mais sóbrio, seleção sólida). Temas claros e escuros.</li>\n<li><b>Cor de destaque</b> — do sistema, do conjunto ou «Cor personalizada…» com paleta completa.</li>\n<li><b>Transparência</b> da janela e dos menus. A lista de arquivos fica mais opaca que os painéis para facilitar a leitura.</li>\n</ol>\n<h2>Mais nas configurações</h2>\n<ul>\n<li><b>Idioma</b> — 10 idiomas; por padrão, o do sistema.</li>\n<li>Arquivos ocultos (Ctrl+H), miniaturas, confirmação ao enviar para a lixeira.</li>\n<li>Programas padrão por tipo de arquivo e abrir pastas no Prism Files por padrão.</li>\n<li>O programa lembra tamanho e posição da janela, painéis abertos e modo de exibição.</li>\n<li><b>Atualizações</b>: uma vez por dia o programa procura novas versões no GitHub; manualmente — menu → «Verificar atualizações…». Atualiza com um clique e mantém as configurações.</li></ul>"
+},
+{
+"id": "keys",
+"icon": "settings",
+"title": "Atalhos de teclado",
+"html": "<p class=\"lead\">Todas as ações também estão disponíveis pelo teclado.</p>\n{shortcuts}"
+},
+{
+"id": "trouble",
+"icon": "info",
+"title": "Solução de problemas",
+"html": "<h2>Relatar um problema</h2><p>Menu → «Relatar um problema…» prepara um relatório para o autor. Ele contém <b>apenas informações técnicas</b>: versões do programa e do sistema, tipo de área de trabalho, configurações de aparência, ferramentas do sistema instaladas e os últimos erros do programa. <b>Não entram</b> seus arquivos, nomes de arquivos e pastas, nome de usuário e do computador, senhas, contas, endereços de servidores, IP e e-mail — o programa os substitui por &lt;…&gt;.</p><p>Antes de enviar você vê o relatório inteiro e pode editá-lo. Nada é enviado automaticamente: «Abrir no GitHub» abre no navegador uma nova issue no projeto Prism Files, e quem publica é você. <b>As issues do GitHub são públicas</b> e é preciso uma conta gratuita do GitHub. Também é possível salvar ou copiar o relatório.</p><ul>\n<li><b>Registro</b>: <span class=\"key\">&nbsp;{log}&nbsp;</span>. Se a janela parar de responder por um tempo, o programa anota automaticamente o que estava fazendo — envie essa entrada ao desenvolvedor.</li>\n<li><b>O terminal abre na pasta errada</b> — o programa inicia seu terminal padrão com a pasta; o registro mostra o comando exato.</li>\n<li><b>Uma nuvem não conecta</b> — o texto do erro aparece na janela de conexão; para MEGA pode ser preciso «Instalar rclone recente».</li>\n<li><b>Um disco não monta</b> — para NTFS o programa tenta vários meios, inclusive somente leitura (se o Windows não foi desligado por completo).</li>\n<li><b>Reinstalar</b>: descompacte o arquivo e execute <span class=\"key\">&nbsp;./install.sh&nbsp;</span>; para remover, <span class=\"key\">&nbsp;./uninstall.sh&nbsp;</span>. As configurações são mantidas.</li>\n</ul>"
+}
+]
+}

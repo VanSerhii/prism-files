@@ -1,0 +1,72 @@
+{
+"title": "Prism Files – Hilfe",
+"search": "Hilfe durchsuchen…",
+"sections": [
+{
+"id": "start",
+"icon": "home",
+"title": "Erste Schritte",
+"html": "<p class=\"lead\">Prism Files ist ein Dateimanager für Ubuntu und Linux Mint: Tabs und zwei Bereiche, Vorschau, schnelle Suche, Farbmarkierungen, Laufwerke, lokales Netzwerk und Cloud-Speicher – alles in einem Fenster.</p>\n{img:window}\n<ol>\n<li><b>Navigationsknöpfe</b> – zurück, vor, eine Ebene höher, aktualisieren.</li>\n<li><b>Adressleiste</b> – der Pfad als „Brotkrumen“: Klicken Sie auf einen Teil, um dorthin zu springen. Strg+L – Pfad eintippen.</li>\n<li><b>Suche</b> – filtert den aktuellen Ordner beim Tippen; Enter durchsucht alle Unterordner.</li>\n<li><b>Seitenleiste</b> – Schnellzugriff, Laufwerke, Netzwerk und Clouds, Farbmarkierungen.</li>\n<li><b>Tabs</b> – jeder mit eigenem Ordner und Verlauf; „+“ öffnet „Dieser Computer“.</li>\n<li><b>Dateien und Ordner</b> – Symbole, Liste oder Details (Strg+1 / 2 / 3).</li>\n<li><b>Vorschau</b> – Bild, Text und Eigenschaften der markierten Datei (Alt+P).</li>\n<li><b>Statusleiste</b> – wie viel markiert ist und wie viel Platz frei ist.</li>\n</ol>\n<p class=\"tip\">&nbsp;Tipp: Fast alles hat ein Kontextmenü – Rechtsklick auf Datei, Ordner, leere Fläche, Tab oder Eintrag der Seitenleiste.&nbsp;</p>"
+},
+{
+"id": "new",
+"icon": "star",
+"title": "Neu in Version 1.1",
+"html": "<p class=\"lead\">Neu in Prism Files 1.1.</p>\n<h2>Vorgänge und Zuverlässigkeit</h2>\n<ul>\n<li><b>Warteschlange.</b> Mehrere Kopiervorgänge auf dasselbe Laufwerk laufen nacheinander — das ist schneller. Fenster „Vorgänge“ (<b>Ctrl+Shift+O</b> oder das Prozent-Symbol in der Leiste): Pause, Abbrechen, Reihenfolge, „Jetzt starten“.</li>\n<li><b>Abgesicherter Modus.</b> Wurde das Programm unerwartet beendet, startet es beim nächsten Mal ohne Miniaturen, Transparenz und Vorschau. „Normaler Modus“ stellt alles wieder her; Ihre Einstellungen bleiben unverändert. Manuell: Rechtsklick auf das Symbol → „Abgesicherter Modus“.</li>\n<li><b>Qt-Selbstreparatur.</b> Sind die Qt-Bibliotheken beschädigt, installiert das Programm die geprüfte Version selbst neu (Internet nötig). Manuell: <span class=\"key\">&nbsp;prism-files --repair&nbsp;</span>.</li>\n</ul>\n<h2>Ansicht</h2>\n<ul>\n<li><b>Schnellansicht (Leertaste):</b> Mausrad zoomt, Ziehen verschiebt, Doppelklick — 100 %; GIFs sind animiert; PDFs blättern mit Bild↑/Bild↓; Video und Musik zeigen Dauer, Auflösung, Tags; Archive und Ordner ihren Inhalt; Markdown wird formatiert.</li>\n<li><b>Galerie</b> (<b>Ctrl+4</b>): Fotos als Kacheln im eigenen Seitenverhältnis, mit Datum auf dem ersten Foto jedes Tages. Ordner mit überwiegend Fotos öffnen sich automatisch als Galerie (abschaltbar).</li>\n</ul>\n<h2>Zwei Bereiche und Tabs</h2>\n<ul>\n<li><b>Bereiche vergleichen</b> (<b>Ctrl+Shift+E</b>): was es nur links oder rechts gibt und was neuer ist; Schaltflächen „Kopieren → rechts“, „← links“ und „Synchronisieren“. Es wird nichts gelöscht.</li>\n<li>Dateien lassen sich direkt auf einen Tab ziehen (kurz halten — er öffnet sich). Ein Ordner auf der freien Tableiste öffnet sich als neuer Tab. Einen Tab nach unten in den anderen Bereich ziehen oder „In den anderen Bereich verschieben“ wählen.</li>\n</ul>\n<h2>Suche und Umbenennen</h2>\n<ul>\n<li>Suchergebnisse haben <b>Filter</b>: Typ, Größe, Datum. „Im Inhalt suchen“ durchsucht jetzt auch PDFs und Word/LibreOffice-Dokumente. <b>„Suche speichern“</b> legt sie in der Seitenleiste ab.</li>\n<li><b>Mehrfach umbenennen</b> (F2 bei mehreren Dateien): nach Aufnahmedatum aus EXIF, reguläre Ausdrücke (<b>$1</b> = Gruppe), Nummerierung nach Datum.</li>\n</ul>\n<h2>Cloud und NAS</h2>\n<ul>\n<li>Dateien auf Cloud-Laufwerken haben Symbole: Wolke (nur in der Cloud), Haken (auf diesem Gerät), Halbkreis (teilweise), Pfeil (wird hochgeladen). Rechtsklick → <b>„Immer auf diesem Gerät behalten“</b> lädt Dateien vorab herunter, sodass sie ohne Internet öffnen.</li>\n<li><b>NAS mit einem Klick:</b> Das Programm merkt sich die verbundenen NAS-Ordner und verbindet sie mit einem Klick. Ein nicht erreichbares NAS wird grau; nach dem Ruhezustand verbinden sich die Ordner selbst wieder.</li>\n</ul>\n<h2>Installation</h2>\n<p>Neben <span class=\"key\">&nbsp;./install.sh&nbsp;</span> gibt es ein <b>.deb</b>-Paket auf der GitHub-Releases-Seite — per Doppelklick installieren; es aktualisiert sich ebenfalls aus dem Programm.</p>"
+},
+{
+"id": "nav",
+"icon": "dual",
+"title": "Tabs und zwei Bereiche",
+"html": "<p class=\"lead\">Mit mehreren Ordnern gleichzeitig arbeiten – wie im Total Commander, nur einfacher.</p>\n{img:dual}\n<h2>Tabs</h2>\n<ul>\n<li><b>Strg+T</b> oder „+“ – neuer Tab; er öffnet „Dieser Computer“, wo Ordner, Laufwerke und Clouds sofort sichtbar sind.</li>\n<li><b>Mittelklick</b> auf einen Ordner öffnet ihn in einem neuen Tab. <b>Strg+W</b> schließt, <b>Strg+Umschalt+T</b> stellt einen geschlossenen wieder her.</li>\n<li>Rechtsklick auf einen Tab – duplizieren, im anderen Bereich öffnen, andere oder rechte Tabs schließen.</li>\n</ul>\n<h2>Zwei Bereiche</h2>\n<ol>\n<li><b>F3</b> schaltet den zweiten Bereich ein. Der aktive Bereich (1) ist hervorgehoben – dort öffnen sich Orte aus der Seitenleiste.</li>\n<li>Klicken Sie in einen Bereich (2), um ihn zu aktivieren. Oder Rechtsklick auf einen Eintrag der Seitenleiste → „Im linken/rechten Bereich öffnen“ – z. B. Yandex Disk links, MEGA rechts.</li>\n</ol>\n<p><b>F7</b> kopiert die Auswahl in den anderen Bereich, <b>F8</b> verschiebt sie. Dateien lassen sich auch einfach hinüberziehen.</p>"
+},
+{
+"id": "files",
+"icon": "copy",
+"title": "Mit Dateien arbeiten",
+"html": "<p class=\"lead\">Kopieren, verschieben, umbenennen, Archive und Rückgängig.</p>\n<ul>\n<li><b>Strg+C / Strg+X / Strg+V</b> – kopieren, ausschneiden, einfügen. Funktioniert auch zwischen Programmen: Dateien in E-Mail oder Messenger einfügen, auf den Desktop ziehen.</li>\n<li><b>Ziehen und Ablegen</b> – in einen anderen Ordner, Bereich, Tab, Eintrag der Seitenleiste oder ein anderes Programm.</li>\n<li><b>F2</b> – umbenennen; bei mehreren Dateien – <b>Massenumbenennung</b>: Text ersetzen, vorne oder hinten anfügen, Vorlage mit Nummerierung, Groß-/Kleinschreibung.</li>\n<li><b>Strg+Z</b> – letzte Aktion rückgängig: Kopieren, Verschieben, Umbenennen oder In den Papierkorb.</li>\n<li><b>Strg+Umschalt+N</b> – neuer Ordner; „Neues Dokument“ im Kontextmenü erstellt eine Datei aus dem Vorlagen-Ordner.</li>\n<li><b>Als ZIP komprimieren</b> und <b>Hier entpacken</b> – direkt im Kontextmenü.</li>\n<li><b>Entf</b> – in den Papierkorb (Strg+Z holt zurück), <b>Umschalt+Entf</b> – endgültig löschen.</li>\n<li>Gibt es schon eine Datei mit dem Namen, wählen Sie: ersetzen, überspringen, beide behalten oder Ordner zusammenführen.</li>\n</ul>\n<h2>Das Kopierfenster</h2>\n{img:copy}\n<ol>\n<li>Animation: Dateien fliegen von Ordner zu Ordner, das Ziel füllt sich; am Ende erscheint ein grüner Haken.</li>\n<li>Prozentanzeige und weicher Fortschrittsbalken.</li>\n<li>Kacheln: Geschwindigkeit, Restzeit, verarbeitete Menge, Anzahl der Dateien.</li>\n<li>Geschwindigkeitskurve über den ganzen Vorgang. „Pause“ und „Abbrechen“ sind immer zur Hand.</li>\n</ol>"
+},
+{
+"id": "search",
+"icon": "search",
+"title": "Suche und Markierungen",
+"html": "<p class=\"lead\">In Sekunden finden und Wichtiges farbig markieren.</p>\n{img:search}\n<ol>\n<li><b>Strg+F</b> – Suchfeld. Beim Tippen wird der aktuelle Ordner sofort gefiltert.</li>\n<li><b>Enter</b> – alle Unterordner durchsuchen; Ergebnisse öffnen sich als eigene Seite mit demselben Kontextmenü.</li>\n<li><b>Farbmarkierungen</b> – Rechtsklick → „Markierungen“. Die Liste „Markierungen“ in der Seitenleiste zeigt alle Dateien mit dieser Farbe, egal wo sie liegen.</li>\n</ol>\n<h2>Ordnerfarben</h2>\n<p>Eine gemeinsame Farbe für alle Ordner wählen Sie in den Einstellungen, für einen einzelnen Ordner in dessen Kontextmenü („Ordnerfarbe“). Neben fertigen Farben gibt es „Eigene Farbe…“ mit voller Palette.</p>"
+},
+{
+"id": "preview",
+"icon": "preview",
+"title": "Vorschau und Ansicht",
+"html": "{img:preview}\n<ol>\n<li><b>Vorschaubereich</b> (Alt+P): Bilder, Anfang von Textdateien, Größe, Typ, Datum, Rechte. Für Ordner – Größe und Dateianzahl (im Hintergrund berechnet).</li>\n<li><b>Leertaste</b> – Schnellansicht im großen Fenster; mit den Pfeiltasten zu benachbarten Dateien.</li>\n</ol>\n<p>Miniaturen entstehen für Fotos, Videos und PDFs; abschaltbar in den Einstellungen. Symbolgröße – <b>Strg+Mausrad</b>.</p>\n<p>Doppelklick öffnet mit dem Standardprogramm; „Öffnen mit“ wählt ein anderes. Standardprogramme je Dateityp unter „Einstellungen → Standardanwendungen“.</p>"
+},
+{
+"id": "drives",
+"icon": "drive",
+"title": "Laufwerke und Geräte",
+"html": "<p class=\"lead\">Die Seite „Dieser Computer“ und der Bereich „Laufwerke“ der Seitenleiste zeigen alle Datenträger, auch nicht eingehängte.</p>\n{img:drives}\n<p>Das Programm erkennt die Art des Laufwerks – anhand von Bus, Modell und Größe – und zeigt ein klares Symbol: Systemlaufwerk, NVMe, SSD, Festplatte, externe Laufwerke, USB-Stick, Speicherkarte und mehr.</p>\n<ul>\n<li><b>Einhängen</b> – auf ein nicht eingehängtes Laufwerk klicken. Windows- (NTFS) und macOS-Partitionen (APFS) gehen auch; für APFS wird die Installation eines Treibers angeboten.</li>\n<li><b>Aushängen / Sicher entfernen</b> – das ⏏-Symbol neben dem Laufwerk oder das Kontextmenü.</li>\n<li><b>Belegungsbalken</b>: blau – genug Platz, orange – wird knapp, rot – fast voll.</li>\n<li><b>Speicherbelegung analysieren</b> – im Menü von Laufwerk oder Ordner: zeigt anschaulich, was am meisten Platz braucht.</li>\n</ul>"
+},
+{
+"id": "network",
+"icon": "network",
+"title": "Netzwerk, NAS und Clouds",
+"html": "<p class=\"lead\">Lokales Netzwerk, NAS-Speicher und Cloud-Laufwerke öffnen sich wie normale Ordner.</p>\n{img:cloud}\n<h2>Lokales Netzwerk</h2>\n<ul>\n<li><b>Netzwerk durchsuchen</b> findet Windows- und macOS-Computer, NAS und Freigaben selbst – wie der Explorer.</li>\n<li>Bei der Anmeldung können Sie „Passwort merken“ wählen – es liegt im sicheren Schlüsselbund des Systems.</li>\n<li>Ein NAS lässt sich samt Ordnern an die Seitenleiste anheften; einen oder alle Ordner aushängen.</li>\n</ul>\n<h2>Clouds und Server</h2>\n<p>„Netzlaufwerk verbinden…“ – Google Drive, Yandex Disk, OneDrive, Dropbox, MEGA, FTP, SFTP, Windows-Freigaben (SMB) und WebDAV/Nextcloud. Für Clouds öffnet sich der Browser zur Anmeldung, für Server geben Sie Adresse und Passwort ein.</p>\n<ul>\n<li>Verbundene Clouds erscheinen in der Seitenleiste und auf „Dieser Computer“.</li>\n<li>Geöffnete Dateien werden lokal zwischengespeichert und öffnen sich danach schnell.</li>\n<li><b>Löschen in der Cloud</b> schickt Dateien in den Papierkorb des Dienstes (MEGA, Google, Yandex, Dropbox, OneDrive) – wiederherstellbar auf der Website. FTP, SFTP, SMB und WebDAV haben keinen Papierkorb – das Programm warnt.</li>\n<li>Braucht ein Dienst (z. B. MEGA) ein neueres rclone, bietet das Programm den Download an.</li>\n<li>Google begrenzt manchmal den gemeinsamen Anmeldeschlüssel von rclone („rate_limit_exceeded“). Später erneut versuchen oder eigenen Google-Schlüssel eingeben – „Eigener Google-Schlüssel…“.</li>\n</ul>"
+},
+{
+"id": "look",
+"icon": "palette",
+"title": "Aussehen und Einstellungen",
+"html": "{img:themes}\n<ol>\n<li><b>Stil</b>: „Auto“ folgt dem System; oder Ubuntu-Look (abgerundet, weiche Auswahl) bzw. Linux-Mint-Look (strenger, volle Auswahl). Helle und dunkle Themen.</li>\n<li><b>Akzentfarbe</b> – vom System, aus der Auswahl oder „Eigene Farbe…“ mit voller Palette.</li>\n<li><b>Transparenz</b> von Fenster und Menüs. Die Dateiliste bleibt dichter als die Leisten, damit Text gut lesbar ist.</li>\n</ol>\n<h2>Weitere Einstellungen</h2>\n<ul>\n<li><b>Sprache</b> – 10 Sprachen; standardmäßig die Systemsprache.</li>\n<li>Versteckte Dateien (Strg+H), Miniaturen, Bestätigung beim Papierkorb.</li>\n<li>Standardprogramme für Dateitypen und Ordner standardmäßig in Prism Files öffnen.</li>\n<li>Fenstergröße und -position, geöffnete Bereiche und Ansicht werden gespeichert.</li>\n<li><b>Updates</b>: Einmal täglich sucht das Programm auf GitHub nach neuen Versionen; manuell – Menü → „Nach Updates suchen…“. Ein Klick genügt, Einstellungen bleiben erhalten.</li></ul>"
+},
+{
+"id": "keys",
+"icon": "settings",
+"title": "Tastenkürzel",
+"html": "<p class=\"lead\">Alle Aktionen sind auch per Tastatur erreichbar.</p>\n{shortcuts}"
+},
+{
+"id": "trouble",
+"icon": "info",
+"title": "Fehlerbehebung",
+"html": "<h2>Problem melden</h2><p>Menü → „Problem melden…“ erstellt einen Bericht für den Autor. Er enthält <b>nur technische Angaben</b>: Programm- und Systemversionen, Desktop-Art, Darstellungseinstellungen, installierte Systemprogramme und die letzten Programmfehler. <b>Nicht enthalten</b>: Ihre Dateien, Datei- und Ordnernamen, Benutzer- und Computername, Passwörter, Konten, Serveradressen, IP und E-Mail – das Programm ersetzt sie durch &lt;…&gt;.</p><p>Vor dem Senden sehen Sie den ganzen Bericht und können ihn ändern. Nichts wird automatisch gesendet: „Auf GitHub öffnen“ öffnet im Browser ein neues Issue im Projekt Prism Files, veröffentlichen tun Sie es selbst. <b>Issues auf GitHub sind öffentlich</b>, ein kostenloses GitHub-Konto ist nötig. Der Bericht lässt sich auch speichern oder kopieren.</p><ul>\n<li><b>Protokoll</b>: <span class=\"key\">&nbsp;{log}&nbsp;</span>. Reagiert das Fenster länger nicht, schreibt das Programm automatisch hinein, womit es beschäftigt war – senden Sie diesen Eintrag dem Entwickler.</li>\n<li><b>Terminal öffnet im falschen Ordner</b> – das Programm startet Ihr Standardterminal mit dem Ordner; das Protokoll zeigt den genauen Befehl.</li>\n<li><b>Cloud verbindet nicht</b> – die Fehlermeldung steht direkt im Verbindungsfenster; für MEGA ggf. „Aktuelles rclone installieren“.</li>\n<li><b>Laufwerk lässt sich nicht einhängen</b> – bei NTFS probiert das Programm mehrere Wege, auch nur lesend (wenn Windows nicht vollständig heruntergefahren wurde).</li>\n<li><b>Neu installieren</b>: Archiv entpacken und <span class=\"key\">&nbsp;./install.sh&nbsp;</span> ausführen; entfernen mit <span class=\"key\">&nbsp;./uninstall.sh&nbsp;</span>. Einstellungen bleiben erhalten.</li>\n</ul>"
+}
+]
+}

@@ -1,0 +1,72 @@
+{
+"title": "Guida di Prism Files",
+"search": "Cerca nella guida…",
+"sections": [
+{
+"id": "start",
+"icon": "home",
+"title": "Primi passi",
+"html": "<p class=\"lead\">Prism Files è un file manager per Ubuntu e Linux Mint: schede e doppio pannello, anteprima, ricerca veloce, etichette colorate, dischi, rete locale e cloud — tutto in una finestra.</p>\n{img:window}\n<ol>\n<li><b>Pulsanti di navigazione</b> — indietro, avanti, su di un livello, aggiorna.</li>\n<li><b>Barra degli indirizzi</b> — il percorso a «briciole di pane»: fai clic su una parte per andarci. Ctrl+L — digita un percorso.</li>\n<li><b>Ricerca</b> — filtra la cartella corrente mentre scrivi; Invio cerca in tutte le sottocartelle.</li>\n<li><b>Barra laterale</b> — accesso rapido, dischi, rete e cloud, etichette colorate.</li>\n<li><b>Schede</b> — ognuna con la sua cartella e cronologia; «+» apre «Questo computer».</li>\n<li><b>File e cartelle</b> — icone, elenco o dettagli (Ctrl+1 / 2 / 3).</li>\n<li><b>Anteprima</b> — immagine, testo e proprietà del file selezionato (Alt+P).</li>\n<li><b>Barra di stato</b> — quanto è selezionato e lo spazio libero sul disco.</li>\n</ol>\n<p class=\"tip\">&nbsp;Suggerimento: quasi tutto ha un menu contestuale — clic destro su file, cartella, spazio vuoto, scheda o voce della barra laterale.&nbsp;</p>"
+},
+{
+"id": "new",
+"icon": "star",
+"title": "Novità della versione 1.1",
+"html": "<p class=\"lead\">Le novità di Prism Files 1.1.</p>\n<h2>Operazioni e affidabilità</h2>\n<ul>\n<li><b>Coda delle operazioni.</b> Più copie sullo stesso disco vengono eseguite una dopo l’altra: è più veloce. Finestra «Operazioni» (<b>Ctrl+Shift+O</b> o l’icona con la percentuale): pausa, annulla, ordine della coda, «Avvia ora».</li>\n<li><b>Modalità sicura.</b> Se il programma si è chiuso in modo anomalo, la volta successiva si apre senza miniature, trasparenza e anteprima. «Modalità normale» ripristina tutto; le impostazioni non cambiano. A mano: clic destro sull’icona → «Modalità sicura».</li>\n<li><b>Autoriparazione di Qt.</b> Se le librerie Qt sono danneggiate, il programma reinstalla da solo la versione testata (serve Internet). A mano: <span class=\"key\">&nbsp;prism-files --repair&nbsp;</span>.</li>\n</ul>\n<h2>Visualizzazione</h2>\n<ul>\n<li><b>Anteprima rapida (Spazio):</b> rotella per lo zoom, trascina per spostare, doppio clic per il 100%; GIF animate; PDF pagina per pagina con PagSu/PagGiù; video e musica con durata, risoluzione e tag; contenuto di archivi e cartelle; Markdown formattato.</li>\n<li><b>Galleria</b> (<b>Ctrl+4</b>): foto a riquadri nelle loro proporzioni, con la data sulla prima foto di ogni giorno. Le cartelle composte soprattutto da foto si aprono da sole come galleria (disattivabile).</li>\n</ul>\n<h2>Due pannelli e schede</h2>\n<ul>\n<li><b>Confronta pannelli</b> (<b>Ctrl+Shift+E</b>): cosa c’è solo a sinistra o a destra e cosa è più recente; pulsanti «Copia → a destra», «← a sinistra» e «Sincronizza». Non viene eliminato nulla.</li>\n<li>Trascina i file direttamente su una scheda (tienili sopra e si apre). Una cartella rilasciata nella parte vuota della barra delle schede si apre in una nuova scheda. Trascina una scheda in basso nell’altro pannello o scegli «Sposta nell’altro pannello».</li>\n</ul>\n<h2>Ricerca e rinomina</h2>\n<ul>\n<li>I risultati hanno <b>filtri</b>: tipo, dimensione, data. «Cerca nel contenuto» ora cerca anche nei PDF e nei documenti Word/LibreOffice. <b>«Salva ricerca»</b> la aggiunge alla barra laterale.</li>\n<li><b>Rinomina multipla</b> (F2 su più file): per data di scatto EXIF, espressioni regolari (<b>$1</b> = gruppo), numerazione per data.</li>\n</ul>\n<h2>Cloud e NAS</h2>\n<ul>\n<li>I file sui dischi cloud hanno icone: nuvola (solo nel cloud), spunta (su questo dispositivo), mezzo cerchio (parziale), freccia (invio). Clic destro → <b>«Mantieni sempre su questo dispositivo»</b> scarica i file in anticipo per aprirli senza Internet.</li>\n<li><b>NAS con un clic:</b> il programma ricorda le cartelle del NAS collegate e le collega tutte con un clic. Un NAS non raggiungibile diventa grigio; dopo la sospensione le cartelle si ricollegano da sole.</li>\n</ul>\n<h2>Installazione</h2>\n<p>Oltre a <span class=\"key\">&nbsp;./install.sh&nbsp;</span> c’è un pacchetto <b>.deb</b> nella pagina delle versioni su GitHub: aprilo con un doppio clic; si aggiorna anche dal programma.</p>"
+},
+{
+"id": "nav",
+"icon": "dual",
+"title": "Schede e doppio pannello",
+"html": "<p class=\"lead\">Lavora con più cartelle insieme — come Total Commander, ma più semplice.</p>\n{img:dual}\n<h2>Schede</h2>\n<ul>\n<li><b>Ctrl+T</b> o «+» — nuova scheda; si apre su «Questo computer», dove cartelle, dischi e cloud sono subito visibili.</li>\n<li><b>Clic centrale</b> su una cartella — aprila in una nuova scheda. <b>Ctrl+W</b> chiude, <b>Ctrl+Maiusc+T</b> riapre una scheda chiusa.</li>\n<li>Clic destro su una scheda — duplica, apri nell’altro pannello, chiudi le altre o quelle a destra.</li>\n</ul>\n<h2>Doppio pannello</h2>\n<ol>\n<li><b>F3</b> attiva il secondo pannello. Il pannello attivo (1) è evidenziato — lì si aprono i luoghi della barra laterale.</li>\n<li>Fai clic su un pannello (2) per attivarlo. Oppure clic destro su una voce della barra laterale → «Apri nel pannello sinistro/destro» — per esempio Yandex Disk a sinistra e MEGA a destra.</li>\n</ol>\n<p><b>F7</b> copia la selezione nell’altro pannello, <b>F8</b> la sposta. Puoi anche trascinare i file da un pannello all’altro.</p>"
+},
+{
+"id": "files",
+"icon": "copy",
+"title": "Lavorare con i file",
+"html": "<p class=\"lead\">Copia, spostamento, rinomina, archivi e annullamento.</p>\n<ul>\n<li><b>Ctrl+C / Ctrl+X / Ctrl+V</b> — copia, taglia, incolla. Funziona anche tra programmi: incolla file nella posta o in un messenger, trascinali sul desktop.</li>\n<li><b>Trascina e rilascia</b> — in un’altra cartella, pannello, scheda, voce della barra laterale o in un altro programma.</li>\n<li><b>F2</b> — rinomina; con più file — <b>rinomina multipla</b>: sostituisci testo, aggiungi all’inizio o alla fine, modello numerato, maiuscole/minuscole.</li>\n<li><b>Ctrl+Z</b> — annulla l’ultima azione: copia, spostamento, rinomina o spostamento nel cestino.</li>\n<li><b>Ctrl+Maiusc+N</b> — nuova cartella; «Nuovo documento» nel menu contestuale crea un file dalla cartella Modelli.</li>\n<li><b>Comprimi in ZIP</b> ed <b>Estrai qui</b> — direttamente dal menu contestuale.</li>\n<li><b>Canc</b> — nel cestino (Ctrl+Z ripristina), <b>Maiusc+Canc</b> — elimina definitivamente.</li>\n<li>Se esiste già un file con quel nome, scegli: sostituisci, salta, mantieni entrambi o unisci le cartelle.</li>\n</ul>\n<h2>La finestra di copia</h2>\n{img:copy}\n<ol>\n<li>Animazione: i file volano da una cartella all’altra, la destinazione si riempie; alla fine compare un segno di spunta verde.</li>\n<li>Percentuale e barra di avanzamento fluida.</li>\n<li>Riquadri: velocità, tempo rimanente, quantità elaborata, numero di file.</li>\n<li>Grafico della velocità per tutta l’operazione. «Pausa» e «Annulla» sempre a portata di mano.</li>\n</ol>"
+},
+{
+"id": "search",
+"icon": "search",
+"title": "Ricerca ed etichette",
+"html": "<p class=\"lead\">Trova ciò che serve in pochi secondi e segna l’importante con un colore.</p>\n{img:search}\n<ol>\n<li><b>Ctrl+F</b> — campo di ricerca. La cartella corrente viene filtrata subito mentre scrivi.</li>\n<li><b>Invio</b> — cerca in tutte le sottocartelle; i risultati si aprono in una pagina a parte con lo stesso menu contestuale.</li>\n<li><b>Etichette colorate</b> — clic destro → «Etichette». L’elenco «Etichette» nella barra laterale mostra tutti i file di quel colore, ovunque si trovino.</li>\n</ol>\n<h2>Colore delle cartelle</h2>\n<p>Un colore comune per tutte le cartelle si sceglie nelle impostazioni, quello di una singola cartella nel suo menu contestuale («Colore cartella»). Oltre ai colori pronti c’è «Colore personalizzato…» con tavolozza completa.</p>"
+},
+{
+"id": "preview",
+"icon": "preview",
+"title": "Anteprima e visualizzazione",
+"html": "{img:preview}\n<ol>\n<li><b>Pannello di anteprima</b> (Alt+P): immagini, inizio dei file di testo, dimensione, tipo, date, permessi. Per una cartella — dimensione e numero di file (calcolati in background).</li>\n<li><b>Spazio</b> — anteprima rapida in una finestra grande; le frecce passano ai file vicini.</li>\n</ol>\n<p>Le miniature vengono create per foto, video e PDF; si possono disattivare nelle impostazioni. Dimensione icone — <b>Ctrl+rotellina</b>.</p>\n<p>Il doppio clic apre con il programma predefinito; «Apri con» permette di sceglierne un altro. I programmi predefiniti per tipo si impostano in «Impostazioni → Applicazioni predefinite».</p>"
+},
+{
+"id": "drives",
+"icon": "drive",
+"title": "Dischi e dispositivi",
+"html": "<p class=\"lead\">La pagina «Questo computer» e la sezione «Dischi» della barra laterale mostrano tutte le unità, anche quelle non montate.</p>\n{img:drives}\n<p>Il programma riconosce il tipo di unità — da bus, modello e dimensione — e mostra un’icona chiara: disco di sistema, NVMe, SSD, disco rigido, dischi esterni, chiavetta USB, scheda di memoria e altro.</p>\n<ul>\n<li><b>Monta</b> — fai clic su un disco non montato. Funzionano anche le partizioni Windows (NTFS) e macOS (APFS); per APFS il programma propone di installare un driver.</li>\n<li><b>Smonta / Rimozione sicura</b> — l’icona ⏏ accanto al disco o il menu contestuale.</li>\n<li><b>Barra di occupazione</b>: blu — spazio sufficiente, arancione — poco, rossa — quasi pieno.</li>\n<li><b>Analisi dello spazio occupato</b> — nel menu del disco o della cartella: mostra cosa occupa di più.</li>\n</ul>"
+},
+{
+"id": "network",
+"icon": "network",
+"title": "Rete, NAS e cloud",
+"html": "<p class=\"lead\">Rete locale, NAS e unità cloud si aprono come cartelle normali.</p>\n{img:cloud}\n<h2>Rete locale</h2>\n<ul>\n<li><b>Sfoglia la rete</b> trova da solo computer Windows e macOS, NAS e cartelle condivise, come Esplora file.</li>\n<li>All’accesso puoi spuntare «Ricorda la password» — viene conservata nel portachiavi sicuro del sistema.</li>\n<li>Un NAS si può fissare nella barra laterale con le sue cartelle; smonta una cartella o tutte.</li>\n</ul>\n<h2>Cloud e server</h2>\n<p>«Connetti unità di rete…» — Google Drive, Yandex Disk, OneDrive, Dropbox, MEGA, FTP, SFTP, cartelle Windows (SMB) e WebDAV/Nextcloud. Per il cloud si apre il browser per l’accesso; per i server inserisci indirizzo e password.</p>\n<ul>\n<li>I cloud connessi compaiono nella barra laterale e in «Questo computer».</li>\n<li>I file aperti vengono messi in cache sul computer e si riaprono in fretta.</li>\n<li><b>Eliminare nel cloud</b> manda i file nel cestino del servizio (MEGA, Google, Yandex, Dropbox, OneDrive) — si ripristinano dal sito. FTP, SFTP, SMB e WebDAV non hanno cestino — il programma avvisa.</li>\n<li>Se un servizio (per esempio MEGA) richiede un rclone più recente, il programma propone di scaricarlo.</li>\n<li>Google a volte limita la chiave di accesso condivisa di rclone («rate_limit_exceeded»). Riprova più tardi o inserisci la tua chiave Google con «Chiave Google personale…».</li>\n</ul>"
+},
+{
+"id": "look",
+"icon": "palette",
+"title": "Aspetto e impostazioni",
+"html": "{img:themes}\n<ol>\n<li><b>Stile</b>: «Auto» segue il sistema; oppure l’aspetto Ubuntu (arrotondato, selezione morbida) o Linux Mint (più sobrio, selezione piena). Temi chiari e scuri.</li>\n<li><b>Colore di accento</b> — dal sistema, dal set o «Colore personalizzato…» con tavolozza completa.</li>\n<li><b>Trasparenza</b> della finestra e dei menu. L’elenco dei file resta più opaco dei pannelli per una buona leggibilità.</li>\n</ol>\n<h2>Altre impostazioni</h2>\n<ul>\n<li><b>Lingua</b> — 10 lingue; predefinita quella del sistema.</li>\n<li>File nascosti (Ctrl+H), miniature, conferma prima del cestino.</li>\n<li>Applicazioni predefinite per tipo di file e apertura delle cartelle in Prism Files come predefinito.</li>\n<li>Il programma ricorda dimensione e posizione della finestra, pannelli aperti e vista.</li>\n<li><b>Aggiornamenti</b>: una volta al giorno il programma cerca nuove versioni su GitHub; manualmente — menu → «Controlla aggiornamenti…». Basta un clic, le impostazioni restano.</li></ul>"
+},
+{
+"id": "keys",
+"icon": "settings",
+"title": "Scorciatoie da tastiera",
+"html": "<p class=\"lead\">Tutte le azioni sono disponibili anche da tastiera.</p>\n{shortcuts}"
+},
+{
+"id": "trouble",
+"icon": "info",
+"title": "Risoluzione dei problemi",
+"html": "<h2>Segnala un problema</h2><p>Menu → «Segnala un problema…» prepara una segnalazione per l’autore. Contiene <b>solo informazioni tecniche</b>: versioni del programma e del sistema, tipo di desktop, impostazioni di aspetto, strumenti di sistema installati e gli ultimi errori del programma. <b>Non contiene</b> i tuoi file, nomi di file e cartelle, nome utente e del computer, password, account, indirizzi di server, IP ed e-mail — il programma li sostituisce con &lt;…&gt;.</p><p>Prima dell’invio vedi tutta la segnalazione e puoi modificarla. Non viene inviato nulla automaticamente: «Apri su GitHub» apre nel browser una nuova segnalazione nel progetto Prism Files e la pubblichi tu. <b>Le segnalazioni su GitHub sono pubbliche</b> e serve un account GitHub gratuito. Puoi anche salvarla o copiarla.</p><ul>\n<li><b>Registro</b>: <span class=\"key\">&nbsp;{log}&nbsp;</span>. Se la finestra smette di rispondere per un po’, il programma vi scrive automaticamente cosa stava facendo — invia quella voce allo sviluppatore.</li>\n<li><b>Il terminale si apre nella cartella sbagliata</b> — il programma avvia il terminale predefinito con la cartella; il registro mostra il comando esatto.</li>\n<li><b>Un cloud non si connette</b> — il testo dell’errore è mostrato nella finestra di connessione; per MEGA può servire «Installa rclone recente».</li>\n<li><b>Un disco non si monta</b> — per NTFS il programma prova diversi modi, anche in sola lettura (se Windows non è stato spento del tutto).</li>\n<li><b>Reinstallare</b>: estrai l’archivio ed esegui <span class=\"key\">&nbsp;./install.sh&nbsp;</span>; disinstalla con <span class=\"key\">&nbsp;./uninstall.sh&nbsp;</span>. Le impostazioni vengono mantenute.</li>\n</ul>"
+}
+]
+}

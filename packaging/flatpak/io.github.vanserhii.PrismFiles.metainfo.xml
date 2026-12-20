@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.vanserhii.PrismFiles</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Prism Files</name>
+  <summary>Modern file manager for Ubuntu and Linux Mint</summary>
+  <summary xml:lang="ru">Современный файловый менеджер для Ubuntu и Linux Mint</summary>
+  <developer id="io.github.vanserhii"><name>VanSerhii</name></developer>
+  <url type="homepage">https://github.com/VanSerhii/prism-files</url>
+  <url type="bugtracker">https://github.com/VanSerhii/prism-files/issues</url>
+  <description>
+    <p>Prism Files is a beautiful file manager inspired by Deepin and Windows Explorer.</p>
+    <ul>
+      <li>Tabs and dual pane with folder compare and sync</li>
+      <li>Quick look for images, PDF, video, archives and text</li>
+      <li>Photo gallery, tags, batch rename, smart search with filters</li>
+      <li>Operation queue with pause and cancel</li>
+      <li>Cloud drives (rclone) and NAS in one click</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.vanserhii.PrismFiles.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.1.0" date="2026-12-20"/>
+  </releases>
+</component>

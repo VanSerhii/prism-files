@@ -1,0 +1,72 @@
+{
+"title": "Ayuda de Prism Files",
+"search": "Buscar en la ayuda…",
+"sections": [
+{
+"id": "start",
+"icon": "home",
+"title": "Primeros pasos",
+"html": "<p class=\"lead\">Prism Files es un gestor de archivos para Ubuntu y Linux Mint: pestañas y doble panel, vista previa, búsqueda rápida, etiquetas de color, discos, red local y nube, todo en una ventana.</p>\n{img:window}\n<ol>\n<li><b>Botones de navegación</b>: atrás, adelante, subir un nivel, actualizar.</li>\n<li><b>Barra de direcciones</b>: la ruta como «migas de pan»; pulsa cualquier parte para ir allí. Ctrl+L: escribir una ruta.</li>\n<li><b>Búsqueda</b>: filtra la carpeta actual mientras escribes; Enter busca en todas las subcarpetas.</li>\n<li><b>Barra lateral</b>: acceso rápido, discos, red y nube, etiquetas de color.</li>\n<li><b>Pestañas</b>: cada una con su carpeta e historial; «+» abre «Este equipo».</li>\n<li><b>Archivos y carpetas</b>: iconos, lista o detalles (Ctrl+1 / 2 / 3).</li>\n<li><b>Vista previa</b>: imagen, texto y propiedades del archivo seleccionado (Alt+P).</li>\n<li><b>Barra de estado</b>: cuánto hay seleccionado y cuánto espacio libre queda.</li>\n</ol>\n<p class=\"tip\">&nbsp;Consejo: casi todo tiene menú contextual; haz clic derecho en un archivo, carpeta, espacio vacío, pestaña o elemento de la barra lateral.&nbsp;</p>"
+},
+{
+"id": "new",
+"icon": "star",
+"title": "Novedades de la versión 1.1",
+"html": "<p class=\"lead\">Novedades de Prism Files 1.1.</p>\n<h2>Operaciones y fiabilidad</h2>\n<ul>\n<li><b>Cola de operaciones.</b> Varias copias al mismo disco se hacen una tras otra: es más rápido. Ventana «Operaciones» (<b>Ctrl+Shift+O</b> o el icono con el porcentaje): pausa, cancelar, orden de la cola, «Iniciar ahora».</li>\n<li><b>Modo seguro.</b> Si la aplicación se cerró inesperadamente, la siguiente vez se abre sin miniaturas, transparencia ni vista previa. «Modo normal» lo devuelve todo; tus ajustes no cambian. A mano: clic derecho en el icono → «Modo seguro».</li>\n<li><b>Autorreparación de Qt.</b> Si las bibliotecas Qt están dañadas, la aplicación reinstala sola la versión probada (requiere internet). A mano: <span class=\"key\">&nbsp;prism-files --repair&nbsp;</span>.</li>\n</ul>\n<h2>Visualización</h2>\n<ul>\n<li><b>Vista rápida (Espacio):</b> rueda para ampliar, arrastrar para mover, doble clic para 100 %; GIF animados; PDF por páginas con RePág/AvPág; vídeo y música con duración, resolución y etiquetas; contenido de archivos comprimidos y carpetas; Markdown con formato.</li>\n<li><b>Galería</b> (<b>Ctrl+4</b>): fotos en mosaico según sus proporciones, con la fecha en la primera foto de cada día. Las carpetas con sobre todo fotos se abren como galería automáticamente (se puede desactivar).</li>\n</ul>\n<h2>Dos paneles y pestañas</h2>\n<ul>\n<li><b>Comparar paneles</b> (<b>Ctrl+Shift+E</b>): qué hay solo a la izquierda o a la derecha y qué es más nuevo; botones «Copiar → a la derecha», «← a la izquierda» y «Sincronizar». No se borra nada.</li>\n<li>Suelta archivos directamente sobre una pestaña (mantén encima y se abre). Una carpeta soltada en la parte vacía de la barra de pestañas se abre en una pestaña nueva. Arrastra una pestaña hacia abajo al otro panel o elige «Mover al otro panel».</li>\n</ul>\n<h2>Búsqueda y renombrado</h2>\n<ul>\n<li>Los resultados tienen <b>filtros</b>: tipo, tamaño, fecha. «Buscar en el contenido» ahora también busca en PDF y documentos de Word/LibreOffice. <b>«Guardar búsqueda»</b> la añade a la barra lateral.</li>\n<li><b>Renombrado múltiple</b> (F2 con varios archivos): por fecha de captura EXIF, expresiones regulares (<b>$1</b> = grupo), numeración por fecha.</li>\n</ul>\n<h2>Nube y NAS</h2>\n<ul>\n<li>Los archivos de discos en la nube llevan iconos: nube (solo en la nube), marca (en este equipo), media luna (parcial), flecha (subiendo). Clic derecho → <b>«Mantener siempre en este equipo»</b> descarga los archivos por adelantado para abrirlos sin internet.</li>\n<li><b>NAS en un clic:</b> la aplicación recuerda las carpetas del NAS que conectaste y las conecta todas con un clic. Un NAS no disponible se ve gris y, al despertar el equipo, las carpetas se reconectan solas.</li>\n</ul>\n<h2>Instalación</h2>\n<p>Además de <span class=\"key\">&nbsp;./install.sh&nbsp;</span> hay un paquete <b>.deb</b> en la página de versiones de GitHub: ábrelo con doble clic; también se actualiza desde la aplicación.</p>"
+},
+{
+"id": "nav",
+"icon": "dual",
+"title": "Pestañas y doble panel",
+"html": "<p class=\"lead\">Trabaja con varias carpetas a la vez, como en Total Commander pero más sencillo.</p>\n{img:dual}\n<h2>Pestañas</h2>\n<ul>\n<li><b>Ctrl+T</b> o «+»: nueva pestaña; se abre en «Este equipo», donde se ven carpetas, discos y nubes.</li>\n<li><b>Clic central</b> en una carpeta: abrirla en una pestaña nueva. <b>Ctrl+W</b> cierra, <b>Ctrl+Mayús+T</b> recupera una cerrada.</li>\n<li>Clic derecho en una pestaña: duplicar, abrir en el otro panel, cerrar las demás o las de la derecha.</li>\n</ul>\n<h2>Doble panel</h2>\n<ol>\n<li><b>F3</b> activa el segundo panel. El panel activo (1) está resaltado: ahí se abren los lugares de la barra lateral.</li>\n<li>Haz clic en un panel (2) para activarlo. O clic derecho en un elemento de la barra lateral → «Abrir en el panel izquierdo/derecho»; por ejemplo, Yandex Disk a la izquierda y MEGA a la derecha.</li>\n</ol>\n<p><b>F7</b> copia la selección al otro panel, <b>F8</b> la mueve. También puedes arrastrar archivos de un panel a otro.</p>"
+},
+{
+"id": "files",
+"icon": "copy",
+"title": "Trabajar con archivos",
+"html": "<p class=\"lead\">Copiar, mover, renombrar, archivos comprimidos y deshacer.</p>\n<ul>\n<li><b>Ctrl+C / Ctrl+X / Ctrl+V</b>: copiar, cortar, pegar. Funciona también entre programas: pega archivos en el correo o en un mensajero, arrástralos al escritorio.</li>\n<li><b>Arrastrar y soltar</b>: a otra carpeta, panel, pestaña, elemento de la barra lateral u otro programa.</li>\n<li><b>F2</b>: renombrar; con varios archivos, <b>renombrado por lotes</b>: reemplazar texto, añadir al inicio o al final, plantilla numerada, mayúsculas/minúsculas.</li>\n<li><b>Ctrl+Z</b>: deshacer la última acción: copia, movimiento, renombrado o envío a la papelera.</li>\n<li><b>Ctrl+Mayús+N</b>: nueva carpeta; «Nuevo documento» en el menú contextual crea un archivo desde la carpeta Plantillas.</li>\n<li><b>Comprimir en ZIP</b> y <b>Extraer aquí</b>, directamente desde el menú contextual.</li>\n<li><b>Supr</b>: a la papelera (Ctrl+Z lo recupera), <b>Mayús+Supr</b>: eliminar definitivamente.</li>\n<li>Si ya existe un archivo con ese nombre, eliges: reemplazar, omitir, conservar ambos o combinar carpetas.</li>\n</ul>\n<h2>La ventana de copia</h2>\n{img:copy}\n<ol>\n<li>Animación: los archivos vuelan de carpeta a carpeta y el destino se llena; al terminar aparece una marca verde.</li>\n<li>Porcentaje y barra de progreso suave.</li>\n<li>Recuadros: velocidad, tiempo restante, cantidad procesada, número de archivos.</li>\n<li>Gráfica de velocidad durante toda la operación. «Pausa» y «Cancelar» siempre a mano.</li>\n</ol>"
+},
+{
+"id": "search",
+"icon": "search",
+"title": "Búsqueda y etiquetas",
+"html": "<p class=\"lead\">Encuentra lo que necesitas en segundos y marca lo importante con color.</p>\n{img:search}\n<ol>\n<li><b>Ctrl+F</b>: campo de búsqueda. La carpeta actual se filtra al instante mientras escribes.</li>\n<li><b>Enter</b>: buscar en todas las subcarpetas; los resultados se abren en una página aparte con el mismo menú contextual.</li>\n<li><b>Etiquetas de color</b>: clic derecho → «Etiquetas». La lista «Etiquetas» de la barra lateral muestra todos los archivos de ese color, estén donde estén.</li>\n</ol>\n<h2>Color de las carpetas</h2>\n<p>El color común de todas las carpetas se elige en la configuración, y el de una carpeta concreta en su menú contextual («Color de carpeta»). Además de los colores listos hay «Color personalizado…» con paleta completa.</p>"
+},
+{
+"id": "preview",
+"icon": "preview",
+"title": "Vista previa y visualización",
+"html": "{img:preview}\n<ol>\n<li><b>Panel de vista previa</b> (Alt+P): imágenes, inicio de archivos de texto, tamaño, tipo, fechas, permisos. Para una carpeta, su tamaño y número de archivos (calculados en segundo plano).</li>\n<li><b>Espacio</b>: vista rápida en una ventana grande; las flechas pasan a los archivos vecinos.</li>\n</ol>\n<p>Se crean miniaturas de fotos, vídeos y PDF; se pueden desactivar en la configuración. Tamaño de iconos: <b>Ctrl+rueda del ratón</b>.</p>\n<p>El doble clic abre con el programa predeterminado; «Abrir con» permite elegir otro. Los programas predeterminados por tipo se ajustan en «Configuración → Aplicaciones predeterminadas».</p>"
+},
+{
+"id": "drives",
+"icon": "drive",
+"title": "Discos y dispositivos",
+"html": "<p class=\"lead\">La página «Este equipo» y la sección «Discos» de la barra lateral muestran todas las unidades, incluso las no montadas.</p>\n{img:drives}\n<p>El programa detecta el tipo de unidad, por bus, modelo y tamaño, y dibuja un icono claro: disco del sistema, NVMe, SSD, disco duro, discos externos, memoria USB, tarjeta de memoria y más.</p>\n<ul>\n<li><b>Montar</b>: pulsa en un disco no montado. Las particiones de Windows (NTFS) y macOS (APFS) también funcionan; para APFS el programa ofrece instalar un controlador.</li>\n<li><b>Desmontar / Extraer con seguridad</b>: el icono ⏏ junto al disco o el menú contextual.</li>\n<li><b>Barra de ocupación</b>: azul, espacio suficiente; naranja, poco; rojo, casi lleno.</li>\n<li><b>Análisis del espacio ocupado</b>: en el menú del disco o la carpeta; muestra qué ocupa más.</li>\n</ul>"
+},
+{
+"id": "network",
+"icon": "network",
+"title": "Red, NAS y nube",
+"html": "<p class=\"lead\">La red local, los NAS y las unidades en la nube se abren como carpetas normales.</p>\n{img:cloud}\n<h2>Red local</h2>\n<ul>\n<li><b>Explorar la red</b> encuentra por sí solo equipos Windows y macOS, NAS y carpetas compartidas, como el Explorador.</li>\n<li>Al iniciar sesión puedes marcar «Recordar contraseña»: se guarda en el llavero seguro del sistema.</li>\n<li>Un NAS se puede fijar en la barra lateral con sus carpetas; desmonta una carpeta o todas.</li>\n</ul>\n<h2>Nube y servidores</h2>\n<p>«Conectar unidad de red…»: Google Drive, Yandex Disk, OneDrive, Dropbox, MEGA, FTP, SFTP, carpetas de Windows (SMB) y WebDAV/Nextcloud. Para la nube se abre el navegador para iniciar sesión; para servidores, introduces dirección y contraseña.</p>\n<ul>\n<li>Las nubes conectadas aparecen en la barra lateral y en «Este equipo».</li>\n<li>Los archivos abiertos se guardan en caché en el equipo y se reabren rápido.</li>\n<li><b>Eliminar en la nube</b> envía los archivos a la papelera del propio servicio (MEGA, Google, Yandex, Dropbox, OneDrive); se recuperan en su web. FTP, SFTP, SMB y WebDAV no tienen papelera: el programa avisa.</li>\n<li>Si un servicio (por ejemplo, MEGA) necesita un rclone más reciente, el programa ofrece descargarlo.</li>\n<li>Google a veces limita la clave de inicio de sesión compartida de rclone («rate_limit_exceeded»). Inténtalo más tarde o indica tu propia clave de Google con «Clave de Google propia…».</li>\n</ul>"
+},
+{
+"id": "look",
+"icon": "palette",
+"title": "Apariencia y configuración",
+"html": "{img:themes}\n<ol>\n<li><b>Estilo</b>: «Auto» sigue al sistema; o elige el aspecto de Ubuntu (redondeado, selección suave) o de Linux Mint (más sobrio, selección sólida). Temas claros y oscuros.</li>\n<li><b>Color de acento</b>: del sistema, del conjunto o «Color personalizado…» con paleta completa.</li>\n<li><b>Transparencia</b> de la ventana y los menús. La lista de archivos queda más opaca que los paneles para leer bien el texto.</li>\n</ol>\n<h2>Más en la configuración</h2>\n<ul>\n<li><b>Idioma</b>: 10 idiomas; por defecto, el del sistema.</li>\n<li>Archivos ocultos (Ctrl+H), miniaturas, confirmación al enviar a la papelera.</li>\n<li>Programas predeterminados por tipo de archivo y abrir carpetas en Prism Files por defecto.</li>\n<li>El programa recuerda el tamaño y la posición de la ventana, los paneles abiertos y la vista.</li>\n<li><b>Actualizaciones</b>: una vez al día el programa busca nuevas versiones en GitHub; manualmente, menú → «Buscar actualizaciones…». Se actualiza con un clic y se conserva la configuración.</li></ul>"
+},
+{
+"id": "keys",
+"icon": "settings",
+"title": "Atajos de teclado",
+"html": "<p class=\"lead\">Todas las acciones están disponibles también desde el teclado.</p>\n{shortcuts}"
+},
+{
+"id": "trouble",
+"icon": "info",
+"title": "Solución de problemas",
+"html": "<h2>Informar de un problema</h2><p>Menú → «Informar de un problema…» prepara un informe para el autor. Contiene <b>solo información técnica</b>: versiones del programa y del sistema, tipo de escritorio, ajustes de apariencia, herramientas del sistema instaladas y los últimos errores del programa. <b>No incluye</b> tus archivos, nombres de archivos y carpetas, nombre de usuario y de equipo, contraseñas, cuentas, direcciones de servidores, IP ni correo: el programa los sustituye por &lt;…&gt;.</p><p>Antes de enviarlo ves el informe completo y puedes modificarlo. No se envía nada automáticamente: «Abrir en GitHub» abre en el navegador una incidencia nueva en el proyecto Prism Files y la publicas tú. <b>Las incidencias de GitHub son públicas</b> y hace falta una cuenta gratuita de GitHub. También puedes guardar o copiar el informe.</p><ul>\n<li><b>Registro</b>: <span class=\"key\">&nbsp;{log}&nbsp;</span>. Si la ventana deja de responder un rato, el programa anota automáticamente en qué estaba ocupado; envía esa entrada al desarrollador.</li>\n<li><b>El terminal se abre en otra carpeta</b>: el programa inicia tu terminal predeterminado con la carpeta; el registro muestra el comando exacto.</li>\n<li><b>Una nube no se conecta</b>: el texto del error aparece en la ventana de conexión; para MEGA puede hacer falta «Instalar rclone reciente».</li>\n<li><b>Un disco no se monta</b>: para NTFS el programa prueba varias formas, incluida solo lectura (si Windows no se apagó por completo).</li>\n<li><b>Reinstalar</b>: descomprime el archivo y ejecuta <span class=\"key\">&nbsp;./install.sh&nbsp;</span>; para desinstalar, <span class=\"key\">&nbsp;./uninstall.sh&nbsp;</span>. La configuración se conserva.</li>\n</ul>"
+}
+]
+}

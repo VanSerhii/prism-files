@@ -1,0 +1,59 @@
+Prism Files — a modern file manager for Ubuntu and Linux Mint
+Copyright (C) 2026 VanSerhii — https://github.com/VanSerhii
+Project page: https://github.com/VanSerhii/prism-files
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program (the file LICENSE). If not, see <https://www.gnu.org/licenses/>.
+
+
+ADDITIONAL TERMS (GNU GPL version 3, section 7)
+===============================================
+
+The following additional terms apply to Prism Files and to every work based
+on it, as permitted by section 7 of the GNU GPL version 3.
+
+1. Attribution — section 7(b).
+   You must preserve the copyright notice "Copyright (C) 2026 VanSerhii" and
+   the attribution "Based on Prism Files by VanSerhii
+   (https://github.com/VanSerhii/prism-files)" in:
+     a) the source files that contain them, and
+     b) the Appropriate Legal Notices of any covered work with an interactive
+        user interface — for example its "About" window — and in its
+        README or other accompanying documentation.
+
+2. Marking of modified versions — section 7(c).
+   A modified version must be marked in a reasonable way as different from
+   the original (for example, "modified by <name>" in the About window and
+   README), and must not be presented as the original Prism Files release.
+
+3. Names and trademarks — section 7(e).
+   This license does not grant rights to use the name "Prism Files" or the
+   Prism Files logo for a modified version in a way that suggests it is the
+   original program or is endorsed by the author. The attribution required
+   by term 1 is always permitted.
+
+All other terms are those of the GNU GPL version 3. Under section 7, any
+further restrictions beyond these terms are void.
+
+
+ДОПОЛНИТЕЛЬНЫЕ УСЛОВИЯ (перевод для удобства; юридическую силу имеет
+английский текст выше)
+---------------------------------------------------------------------------
+1. Указание автора (п. 7(b)): нужно сохранять строку «Copyright (C) 2026
+   VanSerhii» и указание «Based on Prism Files by VanSerhii» в исходных файлах,
+   в окне «О программе» и в README или другой документации производных
+   программ.
+2. Изменённые версии (п. 7(c)) должны быть разумным образом помечены как
+   изменённые и не должны выдаваться за оригинальный Prism Files.
+3. Название и логотип (п. 7(e)): лицензия не даёт права использовать название
+   «Prism Files» и логотип так, чтобы изменённая версия выглядела оригиналом
+   или одобренной автором. Указание автора по п. 1 разрешено всегда.

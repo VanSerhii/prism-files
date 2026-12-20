@@ -1,0 +1,72 @@
+{
+"title": "Pomoc Prism Files",
+"search": "Szukaj w pomocy…",
+"sections": [
+{
+"id": "start",
+"icon": "home",
+"title": "Pierwsze kroki",
+"html": "<p class=\"lead\">Prism Files to menedżer plików dla Ubuntu i Linux Mint: karty i dwa panele, podgląd, szybkie wyszukiwanie, kolorowe etykiety, dyski, sieć lokalna i chmury — w jednym oknie.</p>\n{img:window}\n<ol>\n<li><b>Przyciski nawigacji</b> — wstecz, dalej, poziom wyżej, odśwież.</li>\n<li><b>Pasek adresu</b> — ścieżka jako „okruszki”: kliknij dowolną część, aby tam przejść. Ctrl+L — wpisz ścieżkę ręcznie.</li>\n<li><b>Wyszukiwanie</b> — filtruje bieżący folder podczas pisania; Enter — szuka we wszystkich podfolderach.</li>\n<li><b>Panel boczny</b> — szybki dostęp, dyski, sieć i chmury, kolorowe etykiety.</li>\n<li><b>Karty</b> — każda ma własny folder i historię; „+” otwiera „Ten komputer”.</li>\n<li><b>Pliki i foldery</b> — ikony, lista lub szczegóły (Ctrl+1 / 2 / 3).</li>\n<li><b>Podgląd</b> — obraz, tekst i właściwości zaznaczonego pliku (Alt+P).</li>\n<li><b>Pasek stanu</b> — ile zaznaczono i ile wolnego miejsca ma dysk.</li>\n</ol>\n<p class=\"tip\">&nbsp;Wskazówka: prawie wszystko ma menu kontekstowe — kliknij prawym przyciskiem plik, folder, puste miejsce, kartę lub pozycję panelu bocznego.&nbsp;</p>"
+},
+{
+"id": "new",
+"icon": "star",
+"title": "Nowości w wersji 1.1",
+"html": "<p class=\"lead\">Co nowego w Prism Files 1.1.</p>\n<h2>Operacje i niezawodność</h2>\n<ul>\n<li><b>Kolejka operacji.</b> Kilka kopiowań na ten sam dysk wykonuje się po kolei — tak jest szybciej. Okno „Operacje” (<b>Ctrl+Shift+O</b> lub ikona z procentem na pasku): pauza, anulowanie, kolejność, „Uruchom teraz”.</li>\n<li><b>Tryb awaryjny.</b> Jeśli program zamknął się nieoczekiwanie, następnym razem otworzy się bez miniatur, przezroczystości i podglądu. „Tryb zwykły” przywraca wszystko; ustawienia się nie zmieniają. Ręcznie: prawy przycisk na ikonie → „Tryb awaryjny”.</li>\n<li><b>Samonaprawa Qt.</b> Gdy biblioteki Qt są uszkodzone, program sam instaluje sprawdzoną wersję (potrzebny internet). Ręcznie: <span class=\"key\">&nbsp;prism-files --repair&nbsp;</span>.</li>\n</ul>\n<h2>Podgląd</h2>\n<ul>\n<li><b>Szybki podgląd (spacja):</b> kółko — powiększenie, przeciąganie — przesuwanie, dwuklik — 100%; GIF-y są animowane; PDF przewija się PgUp/PgDn; wideo i muzyka pokazują czas, rozdzielczość, tagi; archiwa i foldery — zawartość; Markdown jest sformatowany.</li>\n<li><b>Galeria</b> (<b>Ctrl+4</b>): zdjęcia jako kafelki w proporcjach zdjęcia, z datą na pierwszym zdjęciu dnia. Foldery głównie ze zdjęciami otwierają się jako galeria same (można wyłączyć w ustawieniach).</li>\n</ul>\n<h2>Dwa panele i karty</h2>\n<ul>\n<li><b>Porównaj panele</b> (<b>Ctrl+Shift+E</b>): co jest tylko po lewej lub prawej, co nowsze; przyciski „Kopiuj → w prawo”, „← w lewo” i „Synchronizuj”. Nic nie jest usuwane.</li>\n<li>Pliki można upuścić prosto na kartę (przytrzymaj nad nią — otworzy się). Folder upuszczony na puste miejsce paska kart otwiera się w nowej karcie. Kartę można przeciągnąć w dół do drugiego panelu lub wybrać „Przenieś do drugiego panelu”.</li>\n</ul>\n<h2>Wyszukiwanie i zmiana nazw</h2>\n<ul>\n<li>Wyniki wyszukiwania mają <b>filtry</b>: typ, rozmiar, data. „Szukaj w zawartości” przeszukuje też PDF i dokumenty Word/LibreOffice. <b>„Zapisz wyszukiwanie”</b> dodaje je do panelu bocznego.</li>\n<li><b>Masowa zmiana nazw</b> (F2 na kilku plikach): według daty wykonania z EXIF, wyrażenia regularne (<b>$1</b> — grupa), numeracja według daty.</li>\n</ul>\n<h2>Chmury i NAS</h2>\n<ul>\n<li>Pliki na dyskach w chmurze mają ikonki: chmura (tylko w chmurze), znacznik (na komputerze), połówka (częściowo), strzałka (wysyłanie). Prawy przycisk → <b>„Zawsze przechowuj na tym komputerze”</b> — pliki pobiorą się wcześniej i otworzą bez internetu.</li>\n<li><b>NAS jednym kliknięciem:</b> program pamięta podłączone foldery NAS i podłącza je od razu. Niedostępny NAS jest szary, a po wybudzeniu komputera foldery podłączają się same.</li>\n</ul>\n<h2>Instalacja</h2>\n<p>Oprócz <span class=\"key\">&nbsp;./install.sh&nbsp;</span> jest pakiet <b>.deb</b> na stronie wydań GitHub — otwórz go dwuklikiem; też aktualizuje się z programu.</p>"
+},
+{
+"id": "nav",
+"icon": "dual",
+"title": "Karty i dwa panele",
+"html": "<p class=\"lead\">Pracuj z kilkoma folderami jednocześnie — jak w Total Commanderze, tylko prościej.</p>\n{img:dual}\n<h2>Karty</h2>\n<ul>\n<li><b>Ctrl+T</b> lub „+” — nowa karta; otwiera się na stronie „Ten komputer”, gdzie od razu widać foldery, dyski i chmury.</li>\n<li><b>Środkowy przycisk myszy</b> na folderze — otwórz go w nowej karcie. <b>Ctrl+W</b> — zamknij, <b>Ctrl+Shift+T</b> — przywróć zamkniętą.</li>\n<li>Prawy przycisk na karcie — duplikuj, otwórz w drugim panelu, zamknij inne lub karty po prawej.</li>\n</ul>\n<h2>Dwa panele</h2>\n<ol>\n<li><b>F3</b> włącza drugi panel. Aktywny panel (1) jest podświetlony — to w nim otwierają się miejsca z panelu bocznego.</li>\n<li>Kliknij panel (2), aby go uaktywnić. Albo kliknij prawym przyciskiem pozycję panelu bocznego i wybierz „Otwórz w lewym/prawym panelu” — np. Yandex Disk po lewej, MEGA po prawej.</li>\n</ol>\n<p><b>F7</b> — kopiuj zaznaczenie do drugiego panelu, <b>F8</b> — przenieś. Pliki można też po prostu przeciągnąć między panelami.</p>"
+},
+{
+"id": "files",
+"icon": "copy",
+"title": "Praca z plikami",
+"html": "<p class=\"lead\">Kopiowanie, przenoszenie, zmiana nazw, archiwa i cofanie.</p>\n<ul>\n<li><b>Ctrl+C / Ctrl+X / Ctrl+V</b> — kopiuj, wytnij, wklej. Działa też między programami: wklej pliki do poczty lub komunikatora, przeciągnij na pulpit.</li>\n<li><b>Przeciąganie</b> — do innego folderu, panelu, karty, pozycji panelu bocznego lub innego programu.</li>\n<li><b>F2</b> — zmień nazwę; przy kilku plikach — <b>zbiorcza zmiana nazw</b>: zamiana tekstu, dodanie na początku lub końcu, szablon z numeracją, wielkość liter.</li>\n<li><b>Ctrl+Z</b> — cofnij ostatnią czynność: kopiowanie, przeniesienie, zmianę nazwy lub przeniesienie do kosza.</li>\n<li><b>Ctrl+Shift+N</b> — nowy folder; „Nowy dokument” w menu kontekstowym tworzy plik z folderu Szablony.</li>\n<li><b>Kompresuj do ZIP</b> i <b>Rozpakuj tutaj</b> — archiwa prosto z menu kontekstowego.</li>\n<li><b>Delete</b> — do kosza (Ctrl+Z przywróci), <b>Shift+Delete</b> — usuń trwale.</li>\n<li>Jeśli plik o tej nazwie już istnieje, wybierasz: zastąp, pomiń, zachowaj oba lub scal foldery.</li>\n</ul>\n<h2>Okno kopiowania</h2>\n{img:copy}\n<ol>\n<li>Animacja: pliki lecą z folderu do folderu, folder docelowy się wypełnia; na końcu — zielony znacznik.</li>\n<li>Procent wykonania i płynny pasek postępu.</li>\n<li>Kafelki: prędkość, pozostały czas, ile przetworzono, ile plików.</li>\n<li>Wykres prędkości przez całą operację. „Wstrzymaj” i „Anuluj” zawsze pod ręką.</li>\n</ol>"
+},
+{
+"id": "search",
+"icon": "search",
+"title": "Wyszukiwanie i etykiety",
+"html": "<p class=\"lead\">Znajduj potrzebne rzeczy w sekundy i oznaczaj ważne kolorem.</p>\n{img:search}\n<ol>\n<li><b>Ctrl+F</b> — pole wyszukiwania. Bieżący folder filtruje się od razu podczas pisania.</li>\n<li><b>Enter</b> — szukaj we wszystkich podfolderach; wyniki otwierają się na osobnej stronie z tym samym menu kontekstowym.</li>\n<li><b>Kolorowe etykiety</b> — prawy przycisk → „Etykiety”. Lista „Etykiety” w panelu bocznym pokazuje wszystkie pliki z danym kolorem, gdziekolwiek są.</li>\n</ol>\n<h2>Kolory folderów</h2>\n<p>Wspólny kolor wszystkich folderów wybierasz w ustawieniach, a kolor jednego folderu — w jego menu kontekstowym („Kolor folderu”). Oprócz gotowych kolorów jest „Własny kolor…” z pełną paletą.</p>"
+},
+{
+"id": "preview",
+"icon": "preview",
+"title": "Podgląd i przeglądanie",
+"html": "{img:preview}\n<ol>\n<li><b>Panel podglądu</b> (Alt+P): obrazy, początek plików tekstowych, rozmiar, typ, daty, uprawnienia. Dla folderu — jego rozmiar i liczba plików (liczone w tle).</li>\n<li><b>Spacja</b> — szybki podgląd w dużym oknie; strzałki przełączają sąsiednie pliki.</li>\n</ol>\n<p>Miniatury powstają dla zdjęć, filmów i PDF; można je wyłączyć w ustawieniach. Rozmiar ikon — <b>Ctrl+kółko myszy</b>.</p>\n<p>Dwuklik otwiera plik domyślnym programem; „Otwórz za pomocą” — wybierz inny. Domyślne programy dla typów plików ustawisz w „Ustawienia → Programy domyślne”.</p>"
+},
+{
+"id": "drives",
+"icon": "drive",
+"title": "Dyski i urządzenia",
+"html": "<p class=\"lead\">Strona „Ten komputer” i sekcja „Dyski” w panelu bocznym pokazują wszystkie nośniki, także niepodłączone.</p>\n{img:drives}\n<p>Program sam rozpoznaje rodzaj nośnika — po magistrali, modelu i rozmiarze — i rysuje czytelną ikonę: dysk systemowy, NVMe, SSD, dysk twardy, dyski zewnętrzne, pendrive, karta pamięci i inne.</p>\n<ul>\n<li><b>Podłącz</b> — kliknij niepodłączony dysk. Partycje Windows (NTFS) i macOS (APFS) też działają; dla APFS program zaproponuje instalację sterownika.</li>\n<li><b>Odłącz / Bezpiecznie usuń</b> — ikona ⏏ obok dysku lub menu kontekstowe.</li>\n<li><b>Pasek zajętości</b>: niebieski — miejsca dość, pomarańczowy — mało, czerwony — dysk prawie pełny.</li>\n<li><b>Analiza zajętego miejsca</b> — w menu dysku lub folderu: pokazuje, co zajmuje najwięcej.</li>\n</ul>"
+},
+{
+"id": "network",
+"icon": "network",
+"title": "Sieć, NAS i chmury",
+"html": "<p class=\"lead\">Sieć lokalna, serwery NAS i dyski w chmurze otwierają się jak zwykłe foldery.</p>\n{img:cloud}\n<h2>Sieć lokalna</h2>\n<ul>\n<li><b>Przeglądaj sieć</b> sam znajduje komputery Windows i macOS, serwery NAS i udostępnione foldery, jak Eksplorator.</li>\n<li>Przy logowaniu możesz zaznaczyć „Zapamiętaj hasło” — jest przechowywane w bezpiecznym magazynie kluczy systemu.</li>\n<li>NAS można przypiąć w panelu bocznym razem z jego folderami; odłączyć jeden folder lub wszystkie naraz.</li>\n</ul>\n<h2>Chmury i serwery</h2>\n<p>„Podłącz dysk sieciowy…” — Google Drive, Yandex Disk, OneDrive, Dropbox, MEGA, FTP, SFTP, foldery Windows (SMB) i WebDAV/Nextcloud. Dla chmur otwiera się przeglądarka do logowania, dla serwerów — pola adresu i hasła.</p>\n<ul>\n<li>Podłączone chmury widać w panelu bocznym i na stronie „Ten komputer”.</li>\n<li>Otwierane pliki są buforowane na komputerze, więc ponownie otwierają się szybko.</li>\n<li><b>Usuwanie w chmurze</b> wysyła pliki do kosza samej usługi (MEGA, Google, Yandex, Dropbox, OneDrive) — przywrócisz je na stronie. FTP, SFTP, SMB i WebDAV nie mają kosza — program ostrzeże.</li>\n<li>Jeśli usługa (np. MEGA) wymaga nowszego rclone, program zaproponuje jego pobranie.</li>\n<li>Google czasem ogranicza wspólny klucz logowania rclone („rate_limit_exceeded”). Spróbuj później lub podaj własny klucz Google — przycisk „Własny klucz Google…”.</li>\n</ul>"
+},
+{
+"id": "look",
+"icon": "palette",
+"title": "Wygląd i ustawienia",
+"html": "{img:themes}\n<ol>\n<li><b>Styl</b>: „Auto” dopasowuje się do systemu; możesz wybrać wygląd Ubuntu (zaokrąglenia, miękkie zaznaczenie) lub Linux Mint (surowszy, pełne zaznaczenie). Motywy jasne i ciemne.</li>\n<li><b>Kolor akcentu</b> — systemowy, z gotowego zestawu lub „Własny kolor…” z pełną paletą.</li>\n<li><b>Przezroczystość</b> okna i menu. Lista plików pozostaje mniej przezroczysta niż panele, aby tekst był czytelny.</li>\n</ol>\n<h2>Więcej w ustawieniach</h2>\n<ul>\n<li><b>Język</b> — 10 języków; domyślnie używany jest język systemu.</li>\n<li>Pokazywanie ukrytych plików (Ctrl+H), miniatury, potwierdzenie przeniesienia do kosza.</li>\n<li>Programy domyślne dla typów plików oraz otwieranie folderów domyślnie w Prism Files.</li>\n<li>Program zapamiętuje rozmiar i położenie okna, otwarte panele i widok.</li>\n<li><b>Aktualizacje</b>: raz dziennie program sprawdza nowe wersje na GitHubie; ręcznie — menu → „Sprawdź aktualizacje…”. Aktualizacja to jedno kliknięcie, ustawienia zostają.</li></ul>"
+},
+{
+"id": "keys",
+"icon": "settings",
+"title": "Skróty klawiszowe",
+"html": "<p class=\"lead\">Wszystkie czynności są dostępne także z klawiatury.</p>\n{shortcuts}"
+},
+{
+"id": "trouble",
+"icon": "info",
+"title": "Rozwiązywanie problemów",
+"html": "<h2>Zgłoś problem</h2><p>Menu → „Zgłoś problem…” przygotowuje raport dla autora. Zawiera <b>wyłącznie informacje techniczne</b>: wersje programu i systemu, rodzaj pulpitu, ustawienia wyglądu, zainstalowane narzędzia systemowe i ostatnie błędy programu. <b>Nie zawiera</b> twoich plików, nazw plików i folderów, nazwy użytkownika i komputera, haseł, kont, adresów serwerów, IP i e-mail — program zastępuje je przez &lt;…&gt;.</p><p>Przed wysłaniem widzisz cały raport i możesz go zmienić. Nic nie jest wysyłane samo: „Otwórz na GitHub” otwiera w przeglądarce nowe zgłoszenie w projekcie Prism Files, a publikujesz je sam. <b>Zgłoszenia na GitHub są publiczne</b>, potrzebne jest darmowe konto GitHub. Raport można też zapisać do pliku lub skopiować.</p><ul>\n<li><b>Dziennik</b> programu: <span class=\"key\">&nbsp;{log}&nbsp;</span>. Jeśli okno na dłużej przestało odpowiadać, program sam zapisuje, czym był zajęty — wyślij ten wpis autorowi.</li>\n<li><b>Terminal otwiera się w złym miejscu</b> — program uruchamia domyślny terminal z właściwym folderem; dziennik pokazuje dokładne polecenie.</li>\n<li><b>Chmura się nie łączy</b> — treść błędu widać w oknie podłączania; dla MEGA może być potrzebne „Zainstaluj nowy rclone”.</li>\n<li><b>Dysk się nie podłącza</b> — dla NTFS program próbuje kilku sposobów, także tylko do odczytu (jeśli Windows nie został w pełni wyłączony).</li>\n<li><b>Ponowna instalacja</b>: rozpakuj archiwum i uruchom <span class=\"key\">&nbsp;./install.sh&nbsp;</span>; usunięcie — <span class=\"key\">&nbsp;./uninstall.sh&nbsp;</span>. Ustawienia są zachowywane.</li>\n</ul>"
+}
+]
+}
