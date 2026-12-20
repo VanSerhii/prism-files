@@ -3,9 +3,8 @@
 Современный файловый менеджер для Ubuntu 24.04+ и Linux Mint 22+ на Qt 6 (PySide6).
 Собирает удобные вещи из Проводника Windows и файлового менеджера Deepin.
 
-<img width="1853" height="1168" alt="Снимок экрана от 2026-12-20 23-47-39" src="https://github.com/user-attachments/assets/66f747c6-43f5-4ae6-9379-3d6e94b1add3" />
-<img width="1853" height="1168" alt="Снимок экрана от 2026-12-20 23-48-01" src="https://github.com/user-attachments/assets/90eab70b-fdd7-46d6-9e44-e1b92f374402" />
-
+![Prism Files — светлая тема](docs/screenshots/light.png)
+![Prism Files — тёмная тема, две панели](docs/screenshots/dark.png)
 
 ## Установка
 

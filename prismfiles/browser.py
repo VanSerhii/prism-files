@@ -718,7 +718,7 @@ class GalleryDelegate(ItemDelegate):
             painter.setPen(QPen(QColor(theme.accent), 2))
             painter.drawRoundedRect(r.adjusted(1, 1, -1, -1), 7, 7)
         # дата — у первого снимка дня
-        day = self._day(index)
+        day = self._day(index) if path and not os.path.isdir(path) else None
         prev = index.sibling(index.row() - 1, 0) if index.row() > 0 else None
         if day is not None and (prev is None or not prev.isValid() or self._day(prev) != day):
             from PySide6.QtCore import QDate, QLocale
