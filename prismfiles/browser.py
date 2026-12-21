@@ -55,6 +55,8 @@ class FolderProxy(QSortFilterProxyModel):
         thumbnails.loader().ready.connect(self._thumb_ready)
         tags.store().changed.connect(self._tags_changed)
         foldercolors.store().changed.connect(self._tags_changed)
+        from . import notes
+        notes.store().changed.connect(self._tags_changed)
 
     def _schedule_resort(self, *_):
         if not self._resort.isActive():   # не перезапускаем: при потоке файлов сортировка всё равно идёт
@@ -160,6 +162,10 @@ class FolderProxy(QSortFilterProxyModel):
                 extra = "\n☁ " + (cloudstate.label(cst[0]) if cst[0] != "folder" else cloudstate.label("folder"))
                 if cst[1]:
                     extra += " · " + tr('всегда хранится на этом компьютере')
+            from . import notes
+            note = notes.store().get(info.filePath())
+            if note:
+                extra += "\n✎ " + notes.short(note, 200)
             if info.isDir():
                 return f"{info.fileName()}\n{self.data(index.siblingAtColumn(1))}" + extra
             return (tr('{0}\nТип: {1}\nРазмер: {2}\nИзменён: {3}').format(info.fileName(), self.fs.type(sidx), human_size(info.size()), info.lastModified().toString('dd.MM.yyyy HH:mm'))) + extra
@@ -348,7 +354,9 @@ class ItemDelegate(QStyledItemDelegate):
                 ir = QRect(option.rect.left() + 4, option.rect.center().y() - ds.height() // 2, ds.width(), ds.height())
             cloudstate.paint_badge(painter, ir, cst)
         t = tags.store().tags_for(path)
-        if not t:
+        from . import notes
+        has_note = notes.store().has(path)
+        if not t and not has_note:
             return
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
@@ -376,6 +384,13 @@ class ItemDelegate(QStyledItemDelegate):
             painter.setFont(f)
             painter.setPen(QColor("#e5a50a"))
             painter.drawText(QRect(int(sx) - 8, int(y) - 9, 16, 18), Qt.AlignCenter, "★")
+        if has_note:     # заметка — маленький карандаш после меток
+            nx = x + (len(colors) + (1 if starred else 0)) * step
+            f = painter.font()
+            f.setPixelSize(12)
+            painter.setFont(f)
+            painter.setPen(QColor(theme.c["muted"]))
+            painter.drawText(QRect(int(nx) - 8, int(y) - 9, 16, 18), Qt.AlignCenter, "✎")
         painter.restore()
 
     def sizeHint(self, option, index):
@@ -1515,6 +1530,10 @@ class Pane(QWidget):
         m.addAction(icons.svg_icon("close"), tr('Закрыть вкладку'), lambda: self.close_tab(i))
         m.addAction(tr('Закрыть другие вкладки'), lambda: self._close_others(i))
         m.addAction(tr('Закрыть вкладки справа'), lambda: self._close_right(i))
+        if hasattr(self.main, "save_session"):
+            m.addSeparator()
+            m.addAction(icons.svg_icon("session"), self.main._kt(tr('Сохранить вкладки как сессию…'), "save_session"),
+                        self.main.save_session)
         m.exec(self.tabbar.mapToGlobal(pos))
 
     def _close_others(self, keep):

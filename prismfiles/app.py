@@ -657,35 +657,39 @@ class MainWindow(QMainWindow):
 
     def _build_main_menu(self):
         m = Menu(self)
-        m.addAction(icons.svg_icon("plus"), tr('Новое окно\tCtrl+N'), self.new_window)
-        m.addAction(icons.svg_icon("plus"), tr('Новая вкладка\tCtrl+T'), lambda: self.new_tab())
+        m.addAction(icons.svg_icon("plus"), self._kt(tr('Новое окно\tCtrl+N'), "new_window"), self.new_window)
+        m.addAction(icons.svg_icon("plus"), self._kt(tr('Новая вкладка\tCtrl+T'), "new_tab"), lambda: self.new_tab())
         m.addSeparator()
         m.addAction(icons.svg_icon("pie"), tr('Анализ занятого места…'), lambda: self.open_analyzer(self.location()))
         m.addAction(icons.svg_icon("computer"), tr('Этот компьютер'), lambda: self.navigate(COMPUTER_LOCATION))
         m.addAction(icons.svg_icon("network"), tr('Обзор сети'), lambda: self.navigate(NETWORK_LOCATION))
         m.addAction(icons.svg_icon("drive"), tr('Подключить сетевой диск…'), self.add_network_drive)
-        m.addAction(icons.svg_icon("terminal"), tr('Встроенный терминал\tF4'), self.toggle_terminal)
-        m.addAction(icons.svg_icon("terminal"), tr('Открыть терминал здесь\tShift+F4'), self.terminal_here)
-        m.addAction(icons.svg_icon("dual"), tr('Сравнить панели…\tCtrl+Shift+E'), self.compare_panes)
+        m.addAction(icons.svg_icon("terminal"), self._kt(tr('Встроенный терминал\tF4'), "terminal"), self.toggle_terminal)
+        m.addAction(icons.svg_icon("terminal"), self._kt(tr('Открыть терминал здесь\tShift+F4'), "terminal_here"), self.terminal_here)
+        m.addAction(icons.svg_icon("dual"), self._kt(tr('Сравнить панели…\tCtrl+Shift+E'), "compare"), self.compare_panes)
         m.addAction(icons.svg_icon("lock"), tr('Новый сейф…'), self.new_vault)
         m.addAction(icons.svg_icon("terminal"), tr('Свои действия…'), lambda: __import__(
             "prismfiles.actions", fromlist=["x"]).editor(self))
         m.addAction(icons.svg_icon("transfer"), tr('Перенос настроек…'), lambda: __import__(
             "prismfiles.transfer", fromlist=["x"]).dialog(self))
-        m.addAction(icons.svg_icon("copy"), tr('Операции…\tCtrl+Shift+O'), self.show_operations)
+        m.addAction(icons.svg_icon("copy"), self._kt(tr('Операции…\tCtrl+Shift+O'), "operations"), self.show_operations)
+        from . import sessions
+        sm = m.addMenu(icons.svg_icon("session"), tr('Сессии вкладок'))
+        sm.aboutToShow.connect(lambda sm=sm: (sm.clear(), sessions.build_menu(self, sm)))
+        sessions.build_menu(self, sm)
         m.addSeparator()
-        self.hidden_menu_action = m.addAction(icons.svg_icon("eye"), tr('Показывать скрытые файлы\tCtrl+H'))
+        self.hidden_menu_action = m.addAction(icons.svg_icon("eye"), self._kt(tr('Показывать скрытые файлы\tCtrl+H'), "hidden"))
         self.hidden_menu_action.setCheckable(True)
         self.hidden_menu_action.setChecked(self.cfg["show_hidden"])
         self.hidden_menu_action.toggled.connect(self.set_show_hidden)
-        sb = m.addAction(tr('Боковая панель\tF9'))
+        sb = m.addAction(self._kt(tr('Боковая панель\tF9'), "sidebar"))
         sb.setCheckable(True)
         sb.setChecked(self.cfg["sidebar"])
         sb.toggled.connect(self.set_sidebar)
         self.sidebar_menu_action = sb
         m.addSeparator()
         m.addAction(icons.svg_icon("settings"), tr('Настройки…'), self.open_settings)
-        m.addAction(icons.svg_icon("info"), tr('Справка\tF1'), self.show_help)
+        m.addAction(icons.svg_icon("info"), self._kt(tr('Справка\tF1'), "help"), self.show_help)
         m.addAction(icons.svg_icon("download"), tr('Проверить обновления…'), self.check_updates)
         m.addAction(icons.svg_icon("info"), tr('Сообщить о проблеме…'), self.report_problem)
         m.addAction(icons.svg_icon("info"), tr('Сочетания клавиш'), self.show_shortcuts)
@@ -721,50 +725,72 @@ class MainWindow(QMainWindow):
         return a
 
     def _build_actions(self):
-        A = self._act
-        A("Ctrl+N", self.new_window)
-        A("Ctrl+T", lambda: self.new_tab())
-        A("Ctrl+W", self.close_tab)
-        A("Ctrl+Shift+T", self.reopen_tab)
-        A("Ctrl+Tab", lambda: self._cycle_tab(1))
-        A("Ctrl+Shift+Tab", lambda: self._cycle_tab(-1))
-        A(["Alt+Left", "Back"], self.go_back)
-        A(["Alt+Right", "Forward"], lambda: self._page_call("go_forward"))
-        A("Alt+Up", lambda: self._page_call("go_up"))
-        A(["F5", "Ctrl+R"], lambda: self._page_call("refresh"))
-        A(["Ctrl+L", "Alt+D"], self.crumbs.start_edit)
-        A(["Ctrl+F", "Ctrl+E"], self.focus_search)
-        A("Ctrl+H", lambda: self.hidden_menu_action.setChecked(not self.cfg["show_hidden"]))
-        A("Ctrl+1", lambda: self.set_view_mode("icons"))
-        A("Ctrl+2", lambda: self.set_view_mode("list"))
-        A("Ctrl+3", lambda: self.set_view_mode("details"))
-        A("Ctrl+4", lambda: self.set_view_mode("gallery"))
-        A(["Ctrl+=", "Ctrl++"], lambda: self.zoom_step(1))
-        A("Ctrl+-", lambda: self.zoom_step(-1))
-        A("F2", self.rename)
-        A("Delete", lambda: self.trash_selected())
-        A("Shift+Delete", lambda: self.delete_selected())
-        A("Ctrl+C", lambda: self.copy_selected(False))
-        A("Ctrl+X", lambda: self.copy_selected(True))
-        A("Ctrl+V", lambda: self.paste())
-        A("Ctrl+A", lambda: self._page_call("select_all"))
-        A("Ctrl+I", lambda: self._page_call("invert_selection"))
-        A("Ctrl+Z", self.undo)
-        A("Ctrl+Shift+N", self.new_folder)
-        A(["Alt+Return", "Alt+Enter"], lambda: self.properties())
-        A("F3", lambda: self.set_dual(not self.cfg["dual"]))
-        A("Ctrl+Shift+E", self.compare_panes)
-        A("Ctrl+Shift+O", self.show_operations)
-        A("F1", self.show_help)
-        A("F7", lambda: self.to_other_pane("copy"))
-        A("F8", lambda: self.to_other_pane("move"))
-        A("Alt+P", lambda: self.set_preview(not self.cfg["preview"]))
-        A("F9", lambda: self.sidebar_menu_action.setChecked(not self.cfg["sidebar"]))
-        A("F4", self.toggle_terminal)
-        A("Shift+F4", self.terminal_here)
-        A("Ctrl+D", self.bookmark_current)
-        A("Space", self.quick_look)
-        A("Ctrl+Shift+C", self.copy_path)
+        from . import shortcuts
+        handlers = {
+            "new_window": self.new_window,
+            "new_tab": lambda: self.new_tab(),
+            "close_tab": self.close_tab,
+            "reopen_tab": self.reopen_tab,
+            "next_tab": lambda: self._cycle_tab(1),
+            "prev_tab": lambda: self._cycle_tab(-1),
+            "save_session": self.save_session,
+            "back": self.go_back,
+            "forward": lambda: self._page_call("go_forward"),
+            "up": lambda: self._page_call("go_up"),
+            "refresh": lambda: self._page_call("refresh"),
+            "location": self.crumbs.start_edit,
+            "search": self.focus_search,
+            "bookmark": self.bookmark_current,
+            "hidden": lambda: self.hidden_menu_action.setChecked(not self.cfg["show_hidden"]),
+            "view_icons": lambda: self.set_view_mode("icons"),
+            "view_list": lambda: self.set_view_mode("list"),
+            "view_details": lambda: self.set_view_mode("details"),
+            "view_gallery": lambda: self.set_view_mode("gallery"),
+            "zoom_in": lambda: self.zoom_step(1),
+            "zoom_out": lambda: self.zoom_step(-1),
+            "quick_look": self.quick_look,
+            "preview": lambda: self.set_preview(not self.cfg["preview"]),
+            "sidebar": lambda: self.sidebar_menu_action.setChecked(not self.cfg["sidebar"]),
+            "dual": lambda: self.set_dual(not self.cfg["dual"]),
+            "rename": self.rename,
+            "trash": lambda: self.trash_selected(),
+            "delete": lambda: self.delete_selected(),
+            "copy": lambda: self.copy_selected(False),
+            "cut": lambda: self.copy_selected(True),
+            "paste": lambda: self.paste(),
+            "select_all": lambda: self._page_call("select_all"),
+            "invert": lambda: self._page_call("invert_selection"),
+            "undo": self.undo,
+            "new_folder": self.new_folder,
+            "properties": lambda: self.properties(),
+            "copy_path": self.copy_path,
+            "note": self.edit_note,
+            "batch_photos": self.batch_photos,
+            "copy_other": lambda: self.to_other_pane("copy"),
+            "move_other": lambda: self.to_other_pane("move"),
+            "compare": self.compare_panes,
+            "operations": self.show_operations,
+            "terminal": self.toggle_terminal,
+            "terminal_here": self.terminal_here,
+            "help": self.show_help,
+        }
+        self.key_actions = {}
+        for sid, *_r in shortcuts.REGISTRY:
+            self.key_actions[sid] = self._act(shortcuts.keys_for(sid, self.cfg), handlers[sid])
+
+    def _kt(self, text, sid):
+        """Подпись пункта меню с текущим сочетанием клавиш (учитывает свои назначения)."""
+        from . import shortcuts
+        base = text.split("\t")[0]
+        k = shortcuts.pretty(shortcuts.keys_for(sid, self.cfg)[:1])
+        return base + ("\t" + k if k else "")
+
+    def apply_shortcuts(self):
+        """Переназначить клавиши после изменения в настройках — без перезапуска."""
+        from . import shortcuts
+        for sid, act in getattr(self, "key_actions", {}).items():
+            act.setShortcuts([QKeySequence(k) for k in shortcuts.keys_for(sid, self.cfg)])
+        self.menu_btn.setMenu(self._build_main_menu())
 
     # ------------------------------------------------------------ панели и страницы
     def page(self):
@@ -982,6 +1008,87 @@ class MainWindow(QMainWindow):
         tb = self.active_pane.tabbar
         if tb.count():
             tb.setCurrentIndex((tb.currentIndex() + d) % tb.count())
+
+    # ------------------------------------------------------------ сессии вкладок
+    def _set_sessions(self, lst):
+        for w in MainWindow.windows or [self]:
+            w.cfg["tab_sessions"] = [dict(s) for s in lst]
+        self.save_cfg()
+
+    def save_session(self):
+        from . import sessions
+        lst = list(self.cfg.get("tab_sessions", []))
+        name, ok = csd.get_text(self, tr('Сессия вкладок'), tr('Название (например, «Работа» или «Фото»):'),
+                                tr('Сессия {0}').format(len(lst) + 1))
+        name = name.strip()
+        if not ok or not name:
+            return
+        s = sessions.capture(self, name)
+        for i, old in enumerate(lst):
+            if old["name"] == name:
+                if not csd.question(self, tr('Сессия вкладок'), tr('Сессия «{0}» уже есть. Заменить?').format(name),
+                                    yes=tr('Заменить')):
+                    return
+                lst[i] = s
+                break
+        else:
+            lst.append(s)
+        self._set_sessions(lst)
+        self.toast(tr('Сессия «{0}» сохранена — она в главном меню').format(name))
+
+    def update_session(self, i):
+        from . import sessions
+        lst = list(self.cfg.get("tab_sessions", []))
+        if 0 <= i < len(lst):
+            lst[i] = sessions.capture(self, lst[i]["name"])
+            self._set_sessions(lst)
+            self.toast(tr('Сессия «{0}» обновлена').format(lst[i]["name"]))
+
+    def rename_session(self, i):
+        lst = list(self.cfg.get("tab_sessions", []))
+        if not 0 <= i < len(lst):
+            return
+        name, ok = csd.get_text(self, tr('Переименовать'), tr('Новое название:'), lst[i]["name"])
+        if ok and name.strip():
+            lst[i] = dict(lst[i], name=name.strip())
+            self._set_sessions(lst)
+
+    def delete_session(self, i):
+        lst = list(self.cfg.get("tab_sessions", []))
+        if 0 <= i < len(lst) and csd.question(self, tr('Удалить'), tr('Удалить сессию «{0}»? Папки и файлы не затрагиваются.')
+                                             .format(lst[i]["name"]), yes=tr('Удалить')):
+            del lst[i]
+            self._set_sessions(lst)
+
+    # ------------------------------------------------------------ заметки и фото
+    def edit_note(self, path=None):
+        from . import notes
+        if path is None:
+            page = self.page()
+            sel = page.selected_paths() if page is not None and hasattr(page, "selected_paths") else []
+            path = sel[0] if len(sel) == 1 else None
+        if not path:
+            self.toast(tr('Выделите один файл или папку'))
+            return
+        notes.edit_dialog(self, path)
+
+    def batch_photos(self, paths=None):
+        from . import imagetools, batchphotos
+        if not paths:
+            page = self.page()
+            sel = page.selected_paths() if page is not None and hasattr(page, "selected_paths") else []
+            paths = [p for p in sel if imagetools.is_image(p)]
+            if not paths and not sel and getattr(page, "kind", "") == "folder":
+                loc = page.location
+                try:
+                    paths = sorted(os.path.join(loc, n) for n in os.listdir(loc)
+                                   if imagetools.is_image(os.path.join(loc, n)))
+                except OSError:
+                    paths = []
+        if not paths:
+            self.toast(tr('Выделите фотографии или откройте папку с ними'))
+            return
+        batchphotos.BatchPhotosDialog(paths, self).exec()
 
     def new_window(self):
         w = MainWindow([self.location()])
@@ -1372,7 +1479,7 @@ class MainWindow(QMainWindow):
                 m.addAction(I("trash"), tr('Очистить корзину'), self.empty_trash)
                 m.exec(pos)
                 return
-            m.addAction(I("folder-plus"), tr('Новая папка\tCtrl+Shift+N'), self.new_folder)
+            m.addAction(I("folder-plus"), self._kt(tr('Новая папка\tCtrl+Shift+N'), "new_folder"), self.new_folder)
             nm = m.addMenu(I("file-plus"), tr('Новый документ'))
             nm.addAction(tr('Пустой текстовый файл'), lambda: self.new_file(None))
             tdir = templates_dir()
@@ -1381,10 +1488,15 @@ class MainWindow(QMainWindow):
                     if not t.startswith("."):
                         nm.addAction(os.path.splitext(t)[0], lambda t=t: self.new_file(os.path.join(tdir, t)))
             clip, cut = fileops.get_clipboard()
-            pa = m.addAction(I("paste"), tr('Вставить\tCtrl+V'), lambda: self.paste())
-            pa.setEnabled(bool(clip))
+            md = QApplication.clipboard().mimeData()
+            has_img = not clip and md is not None and md.hasImage()
+            has_txt = not clip and not has_img and md is not None and md.hasText() and bool(md.text().strip())
+            label = tr('Вставить картинку из буфера\tCtrl+V') if has_img else \
+                tr('Вставить текст как файл\tCtrl+V') if has_txt else tr('Вставить\tCtrl+V')
+            pa = m.addAction(I("paste"), self._kt(label, "paste"), lambda: self.paste())
+            pa.setEnabled(bool(clip) or has_img or has_txt)
             m.addSeparator()
-            m.addAction(tr('Выделить всё\tCtrl+A'), lambda: page.select_all())
+            m.addAction(self._kt(tr('Выделить всё\tCtrl+A'), "select_all"), lambda: page.select_all())
             vm = m.addMenu(I("grid"), tr('Вид'))
             for mode, label in (("icons", tr('Значки')), ("list", tr('Список')), ("details", tr('Таблица')),
                                 ("gallery", tr('Галерея'))):
@@ -1400,17 +1512,17 @@ class MainWindow(QMainWindow):
             desc = sm.addAction(tr('По убыванию'), lambda: self._sort(page, page.proxy.sortColumn(), toggle=True))
             desc.setCheckable(True)
             desc.setChecked(page.proxy.sortOrder() == Qt.DescendingOrder)
-            ha = m.addAction(I("eye"), tr('Показывать скрытые\tCtrl+H'))
+            ha = m.addAction(I("eye"), self._kt(tr('Показывать скрытые\tCtrl+H'), "hidden"))
             ha.setCheckable(True)
             ha.setChecked(self.cfg["show_hidden"])
             ha.toggled.connect(self.hidden_menu_action.setChecked)
             m.addSeparator()
-            m.addAction(I("terminal"), tr('Открыть в терминале\tF4'), self.terminal_here)
+            m.addAction(I("terminal"), self._kt(tr('Открыть в терминале\tF4'), "terminal"), self.terminal_here)
             m.addAction(I("pie"), tr('Анализ занятого места'), lambda: self.open_analyzer(loc))
-            m.addAction(I("star"), tr('Закрепить в быстром доступе\tCtrl+D'), self.bookmark_current)
+            m.addAction(I("star"), self._kt(tr('Закрепить в быстром доступе\tCtrl+D'), "bookmark"), self.bookmark_current)
             m.addAction(I("copy"), tr('Копировать путь'), lambda: self.copy_path([loc]))
             m.addSeparator()
-            m.addAction(I("info"), tr('Свойства\tAlt+Enter'), lambda: self.properties([loc]))
+            m.addAction(I("info"), self._kt(tr('Свойства\tAlt+Enter'), "properties"), lambda: self.properties([loc]))
             m.exec(pos)
             return
 
@@ -1441,18 +1553,18 @@ class MainWindow(QMainWindow):
         if page.kind in ("search", "analyzer"):
             m.addAction(I("folder"), tr('Открыть расположение'), lambda: self.reveal(p0))
         m.addSeparator()
-        m.addAction(I("cut"), tr('Вырезать\tCtrl+X'), lambda: self.copy_selected(True, paths))
-        m.addAction(I("copy"), tr('Копировать\tCtrl+C'), lambda: self.copy_selected(False, paths))
+        m.addAction(I("cut"), self._kt(tr('Вырезать\tCtrl+X'), "cut"), lambda: self.copy_selected(True, paths))
+        m.addAction(I("copy"), self._kt(tr('Копировать\tCtrl+C'), "copy"), lambda: self.copy_selected(False, paths))
         if single and os.path.isdir(p0):
             clip, _ = fileops.get_clipboard()
             pa = m.addAction(I("paste"), tr('Вставить в папку'), lambda: self.paste(p0))
             pa.setEnabled(bool(clip))
-        m.addAction(tr('Копировать путь\tCtrl+Shift+C'), lambda: self.copy_path(paths))
+        m.addAction(self._kt(tr('Копировать путь\tCtrl+Shift+C'), "copy_path"), lambda: self.copy_path(paths))
         if self.cfg["dual"]:
-            m.addAction(tr('Копировать в другую панель\tF7'), lambda: self.to_other_pane("copy", paths))
-            m.addAction(tr('Переместить в другую панель\tF8'), lambda: self.to_other_pane("move", paths))
+            m.addAction(self._kt(tr('Копировать в другую панель\tF7'), "copy_other"), lambda: self.to_other_pane("copy", paths))
+            m.addAction(self._kt(tr('Переместить в другую панель\tF8'), "move_other"), lambda: self.to_other_pane("move", paths))
         m.addSeparator()
-        m.addAction(I("rename"), tr('Переименовать…\tF2') if not single else tr('Переименовать\tF2'), lambda: self.rename(paths))
+        m.addAction(I("rename"), self._kt(tr('Переименовать…\tF2'), "rename") if not single else self._kt(tr('Переименовать\tF2'), "rename"), lambda: self.rename(paths))
         if dirs:
             from . import foldercolors
             cm = m.addMenu(I("palette"), tr('Цвет папки'))
@@ -1483,6 +1595,11 @@ class MainWindow(QMainWindow):
         starred = all(tags.STAR in tags.store().tags_for(x) for x in paths)
         m.addAction(I("star"), tr('Убрать из избранного') if starred else tr('Добавить в избранное'),
                     lambda: tags.store().set_tag(paths, tags.STAR, not starred))
+        if single:
+            from . import notes
+            has_note = bool(notes.store().get(p0))
+            m.addAction(I("note"), self._kt(tr('Изменить заметку…') if has_note else tr('Заметка…'), "note"),
+                        lambda: self.edit_note(p0))
         if single and not os.path.isdir(p0) and mime_for(p0).name().startswith("image/"):
             m.addAction(I("computer"), tr('Сделать фоном рабочего стола'), lambda: self.set_wallpaper(p0))
         from . import imagetools, sendto
@@ -1500,6 +1617,9 @@ class MainWindow(QMainWindow):
                 cm.addAction(label, lambda ext=ext: self.image_action("convert", imgs, ext))
             im.addSeparator()
             im.addAction(tr('Убрать место съёмки и данные камеры'), lambda: self.image_action("strip", imgs, None))
+            im.addSeparator()
+            im.addAction(I("photos"), self._kt(tr('Обработать фото…'), "batch_photos"),
+                         lambda: self.batch_photos(imgs))
         if len(paths) == 2 and all(os.path.isfile(x) for x in paths):
             m.addAction(I("dual"), tr('Сравнить файлы'), lambda: self.compare_files(*paths))
         from . import actions as _acts
@@ -1545,10 +1665,10 @@ class MainWindow(QMainWindow):
             if not pinned:
                 m.addAction(I("download"), tr('Скачать сейчас'), lambda ps=list(paths): self._cloud_download(ps))
         m.addSeparator()
-        m.addAction(I("trash"), tr('Переместить в корзину\tDelete'), lambda: self.trash_selected(paths))
-        m.addAction(tr('Удалить навсегда\tShift+Delete'), lambda: self.delete_selected(paths))
+        m.addAction(I("trash"), self._kt(tr('Переместить в корзину\tDelete'), "trash"), lambda: self.trash_selected(paths))
+        m.addAction(self._kt(tr('Удалить навсегда\tShift+Delete'), "delete"), lambda: self.delete_selected(paths))
         m.addSeparator()
-        m.addAction(I("info"), tr('Свойства\tAlt+Enter'), lambda: self.properties(paths))
+        m.addAction(I("info"), self._kt(tr('Свойства\tAlt+Enter'), "properties"), lambda: self.properties(paths))
         m.exec(pos)
 
     def _cloud_pin(self, paths, on):
@@ -1604,10 +1724,44 @@ class MainWindow(QMainWindow):
             return
         paths, cut = fileops.get_clipboard()
         if not paths:
+            self._paste_content(target)
             return
         self.ops.start("move" if cut else "copy", paths, target)
         if cut:
             QApplication.clipboard().clear()
+
+    def _paste_content(self, target):
+        """В буфере не файлы, а картинка (снимок экрана) или текст — сохраняем их в папку новым файлом."""
+        import time as _t
+        md = QApplication.clipboard().mimeData()
+        if md is None or is_special(target) or not os.path.isdir(target):
+            return
+        stamp = _t.strftime("%Y-%m-%d %H-%M-%S")
+        made = None
+        try:
+            if md.hasImage():
+                img = QApplication.clipboard().image()
+                if img.isNull():
+                    return
+                name = unique_name(target, tr('Изображение {0}').format(stamp) + ".png")
+                made = os.path.join(target, name)
+                if not img.save(made, "PNG"):
+                    raise OSError(tr('не удалось сохранить'))
+                self.toast(tr('Картинка из буфера сохранена: {0}').format(name))
+            elif md.hasText() and md.text().strip():
+                name = unique_name(target, tr('Текст {0}').format(stamp) + ".txt")
+                made = os.path.join(target, name)
+                with open(made, "w", encoding="utf-8") as f:
+                    f.write(md.text())
+                self.toast(tr('Текст из буфера сохранён: {0}').format(name))
+        except OSError as e:
+            self.toast(tr('Не удалось вставить: {0}').format(e))
+            return
+        page = self.folder_page()
+        if made and page is not None and os.path.normpath(page.location) == os.path.normpath(target):
+            from PySide6.QtCore import QTimer
+            # файл появится в списке через мгновение — выделяем и сразу предлагаем переименовать
+            QTimer.singleShot(400, lambda: page.select_paths([made], edit=True))
 
     def do_drop(self, paths, target, kind):
         if kind == "trash":
@@ -2109,6 +2263,10 @@ class MainWindow(QMainWindow):
             self.save_cfg()
             if old.get("quick_access") != self.cfg.get("quick_access"):
                 self.set_quick_access(self.cfg["quick_access"])
+            if old.get("shortcuts") != self.cfg.get("shortcuts"):
+                for w in MainWindow.windows:
+                    w.cfg["shortcuts"] = self.cfg.get("shortcuts", {})
+                    w.apply_shortcuts()
             if sorted(old.get("sidebar_hidden", [])) != sorted(self.cfg.get("sidebar_hidden", [])):
                 self.set_sidebar_sections(set(self.cfg["sidebar_hidden"]))
             self.apply_theme()
@@ -2161,9 +2319,7 @@ class MainWindow(QMainWindow):
         show_help(self, section)
 
     def show_shortcuts(self):
-        html = "<table cellspacing=4>" + "".join(
-            f"<tr><td><span style='font-weight:500'>{k}</span></td><td>{v}</td></tr>" for k, v in SHORTCUTS) + "</table>"
-        csd.information(self, tr('Сочетания клавиш'), html)
+        self.open_settings(page="keys")
 
     def about(self):
         from .about import show_about

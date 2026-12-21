@@ -377,8 +377,15 @@ class HelpDialog(CsdDialog):
         return f'<p align="center"><img src="img:{name}" width="{self._img_w}" height="{h}"></p>'
 
     def _shortcuts(self):
-        from .app import SHORTCUTS
-        rows = "".join(f'<tr><td><span class="key">&nbsp;{k}&nbsp;</span></td><td>{v}</td></tr>' for k, v in SHORTCUTS)
+        from . import shortcuts
+        cfg = {}
+        try:
+            from .app import MainWindow
+            cfg = MainWindow.windows[0].cfg if MainWindow.windows else {}
+        except Exception:
+            pass
+        rows = "".join(f'<tr><td><span class="key">&nbsp;{k}&nbsp;</span></td><td>{v}</td></tr>'
+                       for k, v in shortcuts.rows(cfg))
         return f'<table cellspacing="2">{rows}</table>'
 
     def _show(self, row):

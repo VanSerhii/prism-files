@@ -309,6 +309,9 @@ class Theme:
         menu_bg = self.rgba(c["base"], self.menu_opacity)
         sel = self.sel_bg(0.22 if self.dark else 0.16)
         sel_hover = self.sel_bg(0.10)
+        theme_accent = acc
+        note_bg = "rgba(250, 204, 21, 0.14)" if self.dark else "#fff8d6"
+        note_border = "rgba(250, 204, 21, 0.35)" if self.dark else "#f1dc8a"
         return f"""
 * {{ outline: none; }}
 QMainWindow, QDialog {{ background: {c['window']}; }}
@@ -441,6 +444,11 @@ QPushButton#Danger:hover {{ background: #c01c28; }}
 #PrefCard {{ background: {c['base']}; border: 1px solid {c['border']}; border-radius: 12px; }}
 #PrefSep {{ background: {c['border']}; border: none; margin: 0 14px; }}
 #PrefTitle {{ color: {c['text']}; }}
+QPushButton#KeyCap {{ font-family: monospace; font-weight: 500; padding: 4px 12px; border-radius: 7px;
+    background: {c['bar_bg']}; border: 1px solid {c['border']}; border-bottom-width: 2px; color: {c['text']}; }}
+QPushButton#KeyCap:hover {{ border-color: {theme_accent}; }}
+QPushButton#KeyCap[empty="true"] {{ color: {c['muted']}; font-family: sans-serif; font-weight: 400; }}
+#NoteBox {{ background: {note_bg}; border: 1px solid {note_border}; border-radius: 8px; padding: 6px 8px; }}
 """ + self.skin_layer() + self.window_layer()
 
     def skin_layer(self):

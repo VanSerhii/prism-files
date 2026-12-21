@@ -1052,6 +1052,14 @@ class SettingsDialog(CsdDialog):
         v.addWidget(self.qa_editor)
         v.addStretch()
 
+        # ---------- Клавиши ----------
+        v = page(tr('Клавиши'), "keyboard")
+        self.keys_page = self.pages.count() - 1
+        from .keysedit import KeysEditor
+        self.keys_editor = KeysEditor(self.s)
+        v.addWidget(self.keys_editor)
+        v.addStretch()
+
         # ---------- Система ----------
         v = page(tr('Система'), "computer")
         g = PrefGroup()
@@ -1145,7 +1153,7 @@ class SettingsDialog(CsdDialog):
         v.addWidget(g)
         v.addStretch()
 
-        self.nav.setCurrentRow(self.sidebar_page if start_page == "sidebar" else 0)
+        self.nav.setCurrentRow({"sidebar": self.sidebar_page, "keys": self.keys_page}.get(start_page, 0))
         bar = QHBoxLayout()
         bar.setContentsMargins(20, 10, 20, 14)
         bar.addStretch()
@@ -1203,6 +1211,7 @@ class SettingsDialog(CsdDialog):
         self.s.update({
             "quick_access": self.qa_editor.quick_access(),
             "sidebar_hidden": self.qa_editor.hidden_sections(),
+            "shortcuts": self.keys_editor.values(),
         })
         self.s.update({
             "theme": self.theme_picker.value(),

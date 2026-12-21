@@ -195,6 +195,32 @@ class PreviewPanel(QFrame):
         self.tag_chips = TagChips()
         lay.addWidget(self.tag_chips)
 
+        # заметка к файлу: жёлтая карточка; щелчок — изменить
+        self.note_box = QFrame()
+        self.note_box.setObjectName("NoteBox")
+        nb = QVBoxLayout(self.note_box)
+        nb.setContentsMargins(4, 2, 4, 2)
+        nb.setSpacing(2)
+        self.note_text = QLabel()
+        self.note_text.setWordWrap(True)
+        self.note_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        nb.addWidget(self.note_text)
+        self.note_edit = QPushButton(tr('Изменить заметку'))
+        self.note_edit.setFlat(True)
+        self.note_edit.setCursor(Qt.PointingHandCursor)
+        self.note_edit.setStyleSheet("text-align: left; padding: 0;")
+        self.note_edit.clicked.connect(self._edit_note)
+        nb.addWidget(self.note_edit)
+        lay.addWidget(self.note_box)
+        self.note_add = QPushButton(icons.svg_icon("note"), tr('Добавить заметку'))
+        self.note_add.setFlat(True)
+        self.note_add.setCursor(Qt.PointingHandCursor)
+        self.note_add.setStyleSheet("text-align: left;")
+        self.note_add.clicked.connect(self._edit_note)
+        lay.addWidget(self.note_add)
+        from . import notes
+        notes.store().changed.connect(self._update_note)
+
         self.grid = QGridLayout()
         self.grid.setHorizontalSpacing(10)
         self.grid.setVerticalSpacing(6)
@@ -250,12 +276,16 @@ class PreviewPanel(QFrame):
         if self.player.isVisible() and media.AVAILABLE:
             self.player.load(self.paths[0], autoplay=False)
             self.player.video.setVisible(False)      # пока не нажали ▶ — видна миниатюра
+        self._show_info(location, count)
 
     def _media_playing(self, on):
         from . import media
         if on and self.paths and media.is_video(self.paths[0]):
             self.visual.setVisible(False)
             self.player.video.setVisible(True)
+
+    def _show_info(self, location, count):
+        self._update_note()
         if self.size_thread is not None:
             self.size_thread.stop()
             self.size_thread = None
@@ -354,6 +384,19 @@ class PreviewPanel(QFrame):
 
     def _tags_changed(self):
         self.tag_chips.set_paths(self.paths)
+
+    def _update_note(self):
+        from . import notes
+        one = len(self.paths) == 1
+        text = notes.store().get(self.paths[0]) if one else ""
+        self.note_box.setVisible(bool(text))
+        self.note_text.setText(text)
+        self.note_add.setVisible(one and not text)
+
+    def _edit_note(self):
+        from . import notes
+        if len(self.paths) == 1:
+            notes.edit_dialog(self, self.paths[0])
 
     def _size_async(self, paths):
         lbl = self._row(tr('Размер'), tr('Подсчёт…'))

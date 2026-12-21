@@ -1,5 +1,28 @@
 # История изменений / Changelog
 
+## 1.4.0
+**Prism Files** — a modern file manager for Ubuntu 24.04+ and Linux Mint 22+ · современный файловый менеджер для Ubuntu 24.04+ и Linux Mint 22+.
+
+![Prism Files](https://raw.githubusercontent.com/VanSerhii/prism-files/main/docs/screenshots/light.png)
+
+### 🇬🇧 What's new in 1.4
+- **Tab sessions** — save open tabs under a name and reopen them in one click (Ctrl+Shift+S).
+- **Photo processing** — resize, compress, convert, strip location data and rename many photos at once, with a before/after preview and a space-saving estimate.
+- **File notes** — a short note on any file or folder, shown in tooltips and the preview pane, found by search (Ctrl+Shift+M).
+- **Custom keyboard shortcuts** — Settings → Keyboard: search, reassign, reset.
+- **Paste a clipboard image into a folder** — Ctrl+V saves a screenshot as PNG; copied text is saved as .txt.
+- Sidebar settings, Recent and Favorites in the same tab (from 1.3.1); fixed file details not appearing in the preview pane.
+
+### 🇷🇺 Что нового в 1.4
+- **Сессии вкладок** — сохраните открытые вкладки под именем и открывайте одним щелчком (Ctrl+Shift+S).
+- **Обработка фото** — уменьшить, сжать, сменить формат, убрать место съёмки и переименовать много снимков сразу; видно «было/станет» и сколько места освободится.
+- **Заметки к файлам** — короткий текст к файлу или папке, виден в подсказке и предпросмотре, находится поиском (Ctrl+Shift+M).
+- **Свои сочетания клавиш** — Настройки → «Клавиши»: поиск, переназначение, сброс.
+- **Картинка из буфера — в папку** — Ctrl+V сохраняет снимок экрана как PNG, скопированный текст — как .txt.
+- Настройка боковой панели, «Недавние» и «Избранное» в той же вкладке (из 1.3.1); исправлено: в панели предпросмотра не показывались сведения о файле.
+
+**Install / Установка:** `prism-files_*_all.deb` — double click / двойной щелчок; or / или `./install.sh` from the archive / из архива.
+
 ## 1.3.1
 ### 🇬🇧 What's new
 - **Sidebar settings** (Settings → Sidebar): choose which quick access items to show and in what order, add your own folders, hide sections you don't need, restore the default set in one click.

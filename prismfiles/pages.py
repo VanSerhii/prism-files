@@ -697,6 +697,11 @@ class SearchThread(QThread):
         batch, count, last = [], 0, time.monotonic()
         stack = [self.root]
         skip = {"/proc", "/sys", "/dev", "/run", "/snap"}
+        # файлы, в заметках которых есть все слова запроса, тоже считаются найденными
+        note_hits = set()
+        if self.words and not self.glob:
+            from . import notes
+            note_hits = {p for p, t in notes.store().all().items() if all(w in t.lower() for w in self.words)}
         while stack and not self._stop:
             d = stack.pop()
             try:
@@ -719,7 +724,7 @@ class SearchThread(QThread):
                         stack.append(e.path)
                     if not self.match_filters(name, is_dir, st):
                         continue
-                    ok = not self.words or self.match_name(name)
+                    ok = not self.words or self.match_name(name) or e.path in note_hits
                     if not ok and self.content and not is_dir:
                         ok = self.match_content(e.path, st.st_size)
                     if ok:

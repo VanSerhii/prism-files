@@ -140,6 +140,27 @@ def run(mode):
         shot(CompareFilesDialog(a, b, w), f"{mode}-13-compare-files", (1000, 640))
     except ImportError:
         pass
+    for page, n in (("sidebar", "14-settings-sidebar"), ("keys", "15-settings-keys")):
+        try:
+            shot(SettingsDialog(w.cfg, w, start_page=page), f"{mode}-{n}")
+        except Exception:  # noqa: BLE001
+            traceback.print_exc()
+    try:
+        from prismfiles.batchphotos import BatchPhotosDialog
+        pics = sorted(os.path.join(photos, x) for x in os.listdir(photos))[:6]
+        dlg = BatchPhotosDialog(pics, w)
+        dlg._update_preview()
+        shot(dlg, f"{mode}-16-batch-photos", (1000, 660))
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    try:
+        from prismfiles import notes
+        notes.store().set(os.path.join(d, "Заметки.md"), "Договор подписан, оригинал у бухгалтера")
+        w.preview.show_paths([os.path.join(d, "Заметки.md")])
+        pump(300)
+        shot(w, f"{mode}-17-note-preview")
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
     w.close()
     pump(200)
 

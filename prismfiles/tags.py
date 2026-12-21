@@ -83,8 +83,9 @@ class TagStore(QObject):
 
     def moved(self, old, new):
         """Переносит метки при переименовании/перемещении (в том числе вложенных путей)."""
-        from . import foldercolors
+        from . import foldercolors, notes
         foldercolors.store().moved(old, new)
+        notes.store().moved(old, new)
         if not self._cache:
             return
         changed = False
@@ -102,8 +103,9 @@ class TagStore(QObject):
             self.changed.emit()
 
     def removed(self, path):
-        from . import foldercolors
+        from . import foldercolors, notes
         foldercolors.store().removed(path)
+        notes.store().removed(path)
         if any(p == path or p.startswith(path.rstrip("/") + "/") for p in self._cache):
             with self._lock:
                 for p in list(self._cache.keys()):
