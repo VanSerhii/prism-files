@@ -145,8 +145,8 @@ class BreadcrumbBar(QFrame):
         super().resizeEvent(e)
         QTimer.singleShot(0, self._rebuild)
 
-    def _segments(self):
-        loc = self.location
+    def _segments(self, loc=None):
+        loc = loc or self.location
         if is_special(loc) or not loc:
             return [(loc or COMPUTER_LOCATION, display_name(loc or COMPUTER_LOCATION))]
         segs = []
@@ -154,7 +154,14 @@ class BreadcrumbBar(QFrame):
         p = os.path.normpath(loc)
         from .utils import gvfs_root_of
         g = gvfs_root_of(p)
-        if g:  # сетевая папка: «Сеть › serhii — My Nas › …» вместо /run/user/1000/gvfs/smb-share:…
+        from .archives import archive_of
+        arch = archive_of(p)
+        if arch:  # архив, открытый как папка: «… › Загрузки › photos.zip › внутри»
+            parent_segs = self._segments(os.path.dirname(arch[1]))[1:] if arch[1] else []
+            base = arch[0]
+            segs = parent_segs + [(arch[0], os.path.basename(arch[1]))]
+            rest = os.path.relpath(p, arch[0])
+        elif g:  # сетевая папка: «Сеть › serhii — My Nas › …» вместо /run/user/1000/gvfs/smb-share:…
             base = g[0]
             segs = [(NETWORK_LOCATION, tr('Сеть')), (g[0], g[1])]
             rest = os.path.relpath(p, g[0])
@@ -429,6 +436,10 @@ class Sidebar(QFrame):
     paneRequested = Signal(int)          # следующее действие — в левой (0) или правой (1) панели
     tagActivated = Signal(str)
     savedSearchActivated = Signal(object)
+    vaultActivated = Signal(str)
+    vaultLockRequested = Signal(str)
+    vaultAddRequested = Signal()
+    vaultForgetRequested = Signal(str)
     savedSearchRemoved = Signal(str)
     saved_searches = []
     bookmarksChanged = Signal(list)
@@ -500,6 +511,22 @@ class Sidebar(QFrame):
         self._drive_items = []
         self._add_drives()
         self._add_network()
+        from . import vaults
+        vl = vaults.load()
+        if vl or vaults.available():
+            self._section(tr('Сейфы'))
+            for v in vl:
+                opened = vaults.is_open(v)
+                it = self._item(v["name"], icons.svg_icon("unlock" if opened else "lock", theme.accent),
+                                vaults.mount_point(v) if opened else None, kind="vault",
+                                tooltip=(tr('Отперт · нажмите ⏏, чтобы запереть') if opened
+                                         else tr('Заперт · нажмите, чтобы отпереть паролем')))
+                it.setData(0, LOC_ROLE + 13, v["name"])
+                it.setData(0, EJECT_ROLE, opened)
+                if not opened:
+                    it.setForeground(0, QColor(theme.c["muted"]))
+            if vaults.available():
+                self._item(tr('Новый сейф…'), icons.svg_icon("plus"), None, kind="vault-add")
         self._section(tr('Метки'))
         for tid, label, color in tags.TAG_COLORS:
             pm = QPixmap(20, 20)
@@ -659,6 +686,12 @@ class Sidebar(QFrame):
         if kind == "net-add":
             self.netAddRequested.emit()
             return
+        if kind == "vault-add":
+            self.vaultAddRequested.emit()
+            return
+        if kind == "vault":
+            self.vaultActivated.emit(it.data(0, LOC_ROLE + 13))
+            return
         if kind == "nethost":
             self.netHostRequested.emit(it.data(0, LOC_ROLE + 11))
             return
@@ -689,6 +722,8 @@ class Sidebar(QFrame):
                             self.netHostUnmountRequested.emit(it.data(0, LOC_ROLE + 11))
                         elif it.data(0, KIND_ROLE) == "gvfs":
                             self.gvfsUnmountRequested.emit(it.data(0, LOC_ROLE + 11))
+                        elif it.data(0, KIND_ROLE) == "vault":
+                            self.vaultLockRequested.emit(it.data(0, LOC_ROLE + 13))
                         else:
                             self.unmountRequested.emit(it.data(0, LOC_ROLE), it.data(0, DEV_ROLE) or "",
                                                        it.data(0, KIND_ROLE) == "drive-removable")
@@ -735,7 +770,7 @@ class Sidebar(QFrame):
         kind = it.data(0, KIND_ROLE)
         loc = it.data(0, LOC_ROLE)
         m = Menu(self)
-        if self.dual and kind not in ("net-add", "tag", "saved") and (loc or kind in ("net", "unmounted", "nethost", "gvfs")):
+        if self.dual and kind not in ("net-add", "tag", "saved", "vault", "vault-add") and (loc or kind in ("net", "unmounted", "nethost", "gvfs")):
             # в режиме двух панелей можно сразу выбрать, где открыть: например, Яндекс слева, MEGA справа
             m.addAction(icons.svg_icon("dual"), tr('Открыть в левой панели'), lambda: self._open_in_pane(it, 0))
             m.addAction(icons.svg_icon("dual"), tr('Открыть в правой панели'), lambda: self._open_in_pane(it, 1))
@@ -750,6 +785,20 @@ class Sidebar(QFrame):
             m.exec(self.tree.viewport().mapToGlobal(pos))
             return
         if kind == "net-add":
+            return
+        if kind == "vault":
+            name = it.data(0, LOC_ROLE + 13)
+            if it.data(0, EJECT_ROLE):
+                m.addAction(icons.svg_icon("open"), tr('Открыть'), lambda: self.vaultActivated.emit(name))
+                m.addAction(icons.svg_icon("lock"), tr('Запереть'), lambda: self.vaultLockRequested.emit(name))
+            else:
+                m.addAction(icons.svg_icon("unlock"), tr('Отпереть…'), lambda: self.vaultActivated.emit(name))
+                m.addSeparator()
+                m.addAction(icons.svg_icon("close"), tr('Убрать из списка (данные останутся)'),
+                            lambda: self.vaultForgetRequested.emit(name))
+            m.exec(self.tree.viewport().mapToGlobal(pos))
+            return
+        if kind == "vault-add":
             return
         if kind == "saved":
             spec = it.data(0, LOC_ROLE + 12)

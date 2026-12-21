@@ -3,6 +3,7 @@
 """Главное окно Prism Files."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -57,7 +58,8 @@ SHORTCUTS = [
     ('Ctrl+Z', tr('отменить последнее действие')),
     ('Ctrl+I', tr('инвертировать выделение')),
     ('Alt+Enter', tr('свойства')),
-    ('F4', tr('терминал здесь')),
+    ('F4', tr('встроенный терминал')),
+    ('Shift+F4', tr('внешний терминал здесь')),
     ('Ctrl+D', tr('добавить папку в закладки')),
     ('F9', tr('боковая панель')),
 ]
@@ -121,6 +123,16 @@ class MainWindow(QMainWindow):
         self.nas.reconnected.connect(self._nas_reconnected)
         self.qs = QSettings(APP_ID, APP_ID)
         self.cfg = self._load_cfg()
+        if len(MainWindow.windows) == 1:
+            # после обновления один раз показываем «Что нового»
+            from . import __version__ as _ver
+            seen = self.cfg.get("seen_version")
+            if seen != _ver:
+                self.cfg["seen_version"] = _ver
+                self.qs.setValue("config", json.dumps(dict(self.cfg, **{k: v for k, v in getattr(self, "_safe_saved", {}).items()}),
+                                                      ensure_ascii=False, default=lambda _o: None))
+            if seen and seen != _ver:
+                QTimer.singleShot(1500, lambda: self.show_help("new"))
         self.closed_tabs = []
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(app_icon())
@@ -186,6 +198,10 @@ class MainWindow(QMainWindow):
         self.sidebar.tagActivated.connect(self.open_tag)
         self.sidebar.saved_searches = list(self.cfg.get("saved_searches", []))
         self.sidebar.savedSearchActivated.connect(self.open_saved_search)
+        self.sidebar.vaultActivated.connect(self.open_vault)
+        self.sidebar.vaultLockRequested.connect(self.lock_vault)
+        self.sidebar.vaultAddRequested.connect(self.new_vault)
+        self.sidebar.vaultForgetRequested.connect(self.forget_vault)
         self.sidebar.savedSearchRemoved.connect(self.remove_saved_search)
         self.sidebar.rebuild()
         self.sidebar.bookmarksChanged.connect(self._bookmarks_changed)
@@ -209,7 +225,13 @@ class MainWindow(QMainWindow):
             p.activated.connect(self.set_active_pane)
             p.currentChanged.connect(lambda p=p: self._pane_current_changed(p))
             self.pane_split.addWidget(p)
-        self.split.addWidget(self.pane_split)
+        # под панелями — место для встроенного терминала (F4)
+        self.content_split = QSplitter(Qt.Vertical)
+        self.content_split.setChildrenCollapsible(False)
+        self.content_split.setHandleWidth(1)
+        self.content_split.addWidget(self.pane_split)
+        self.term_panel = None
+        self.split.addWidget(self.content_split)
         self.active_pane = self.panes[0]
 
         self.preview = PreviewPanel()
@@ -361,8 +383,12 @@ class MainWindow(QMainWindow):
         frac, count = state
         self.logo.set_busy(count > 0)
         try:
-            self.ops_btn.setVisible(count > 0)
-            self.ops_btn.setText(f"{int((frac or 0) * 100)}%" + (f" · {count}" if count > 1 else ""))
+            busy = count > 0
+            self.ops_btn.setText(f"{int((frac or 0) * 100)}%" + (f" · {count}" if count > 1 else "") if busy else "")
+            self.ops_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon if busy else Qt.ToolButtonIconOnly)
+            self.ops_btn.setProperty("busy", busy)
+            self.ops_btn.style().unpolish(self.ops_btn)
+            self.ops_btn.style().polish(self.ops_btn)
         except RuntimeError:
             pass
         self.dock.update(frac, count)
@@ -381,15 +407,14 @@ class MainWindow(QMainWindow):
         # значок «Операции»: виден, пока идут копирования/перемещения или есть очередь
         self.ops_btn = QToolButton()
         self.ops_btn.setObjectName("OpsButton")
-        self.ops_btn.setIcon(icons.svg_icon("copy"))
-        self.ops_btn.setProperty("svg", "copy")
-        self.ops_btn.setIconSize(QSize(16, 16))
-        self.ops_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
-        self.ops_btn.setToolTip(tr('Операции: пауза, отмена и очередь'))
+        self.ops_btn.setIcon(icons.svg_icon("transfer"))
+        self.ops_btn.setProperty("svg", "transfer")
+        self.ops_btn.setIconSize(QSize(18, 18))
+        self.ops_btn.setMinimumWidth(34)
+        self.ops_btn.setToolButtonStyle(Qt.ToolButtonIconOnly)
+        self.ops_btn.setToolTip(tr('Операции: пауза, отмена и очередь (Ctrl+Shift+O)'))
         self.ops_btn.setFixedHeight(34)
         self.ops_btn.clicked.connect(self.show_operations)
-        self.ops_btn.hide()
-        lay.addWidget(self.ops_btn)
         lay.addSpacing(6)
         self.back_btn = self._tb("back", tr('Назад (Alt+←)'), lambda: self._page_call("go_back"))
         self.fwd_btn = self._tb("forward", tr('Вперёд (Alt+→)'), lambda: self._page_call("go_forward"))
@@ -418,6 +443,7 @@ class MainWindow(QMainWindow):
         lay.addSpacing(4)
         self.new_folder_btn = self._tb("folder-plus", tr('Новая папка (Ctrl+Shift+N)'), self.new_folder)
         lay.addWidget(self.new_folder_btn)
+        lay.addWidget(self.ops_btn)       # «Операции» — всегда на виду; во время копирования — с процентом
         self.view_group = QButtonGroup(self)
         self.view_btns = {}
         for mode, icon, tip in (("icons", "grid", tr('Значки (Ctrl+1)')), ("list", "list", tr('Список (Ctrl+2)')),
@@ -614,8 +640,10 @@ class MainWindow(QMainWindow):
         m.addAction(icons.svg_icon("computer"), tr('Этот компьютер'), lambda: self.navigate(COMPUTER_LOCATION))
         m.addAction(icons.svg_icon("network"), tr('Обзор сети'), lambda: self.navigate(NETWORK_LOCATION))
         m.addAction(icons.svg_icon("drive"), tr('Подключить сетевой диск…'), self.add_network_drive)
-        m.addAction(icons.svg_icon("terminal"), tr('Открыть терминал здесь\tF4'), self.terminal_here)
+        m.addAction(icons.svg_icon("terminal"), tr('Встроенный терминал\tF4'), self.toggle_terminal)
+        m.addAction(icons.svg_icon("terminal"), tr('Открыть терминал здесь\tShift+F4'), self.terminal_here)
         m.addAction(icons.svg_icon("dual"), tr('Сравнить панели…\tCtrl+Shift+E'), self.compare_panes)
+        m.addAction(icons.svg_icon("lock"), tr('Новый сейф…'), self.new_vault)
         m.addAction(icons.svg_icon("copy"), tr('Операции…\tCtrl+Shift+O'), self.show_operations)
         m.addSeparator()
         self.hidden_menu_action = m.addAction(icons.svg_icon("eye"), tr('Показывать скрытые файлы\tCtrl+H'))
@@ -704,7 +732,8 @@ class MainWindow(QMainWindow):
         A("F8", lambda: self.to_other_pane("move"))
         A("Alt+P", lambda: self.set_preview(not self.cfg["preview"]))
         A("F9", lambda: self.sidebar_menu_action.setChecked(not self.cfg["sidebar"]))
-        A("F4", self.terminal_here)
+        A("F4", self.toggle_terminal)
+        A("Shift+F4", self.terminal_here)
         A("Ctrl+D", self.bookmark_current)
         A("Space", self.quick_look)
         A("Ctrl+Shift+C", self.copy_path)
@@ -805,6 +834,8 @@ class MainWindow(QMainWindow):
         if page is None:
             return
         loc = getattr(page, "location", "")
+        if self.term_panel is not None and self.term_panel.isVisible() and loc and not is_special(loc):
+            self.term_panel.follow(loc)
         is_folder = getattr(page, "kind", "") == "folder"
         self.crumbs.set_location(loc if is_folder else loc)
         self.back_btn.setEnabled(is_folder and bool(page.back_stack))
@@ -1086,13 +1117,140 @@ class MainWindow(QMainWindow):
         if len(files) > 15:
             if not csd.question(self, tr('Открыть файлы'), tr('Открыть сразу {0} файлов?').format(len(files))):
                 return
+        from . import archives
         for f in files:
+            if archives.is_browsable(f) and shutil.which("gio") and len(files) == 1:
+                self.open_archive(f, page)
+                continue
             if is_archive(f) and os.access(os.path.dirname(f), os.W_OK):
                 # архивы распаковываем сами — рядом, в папку с именем архива, и сразу открываем её
                 # здесь же (иначе система запускает свой архиватор, а тот — чужой файловый менеджер)
                 self.ops.start("extract", [f], os.path.dirname(f), extra={"open_after": True})
                 continue
             open_path(f)
+
+    # ---- сейфы (зашифрованные папки) ----
+    def _vault(self, name):
+        from . import vaults
+        return next((v for v in vaults.load() if v["name"] == name), None)
+
+    def new_vault(self):
+        from . import vaults
+        if not vaults.available():
+            csd.information(self, tr('Сейфы'), tr('Для сейфов нужна программа gocryptfs:\n\nsudo apt install gocryptfs'))
+            return
+        name = vaults.create_dialog(self)
+        if name:
+            self._vaults_changed()
+            self.open_vault(name)
+
+    def open_vault(self, name):
+        from . import vaults
+        v = self._vault(name)
+        if v is None:
+            return
+        if vaults.is_open(v):
+            self.navigate(vaults.mount_point(v))
+            return
+        path = vaults.unlock_dialog(v, self)
+        if path:
+            self._vaults_changed()
+            self.navigate(path)
+            self.toast(tr('Сейф «{0}» отперт. Он запрётся сам, когда вы закроете программу.').format(name))
+
+    def lock_vault(self, name):
+        from . import vaults
+        v = self._vault(name)
+        if v is None:
+            return
+        mp = vaults.mount_point(v)
+        self.leave_location(mp)
+        ok, err = vaults.lock(v)
+        self._vaults_changed()
+        if ok:
+            self.toast(tr('Сейф «{0}» заперт').format(name))
+        else:
+            csd.warning(self, tr('Не удалось запереть'), err)
+
+    def forget_vault(self, name):
+        from . import vaults
+        if csd.question(self, tr('Убрать сейф из списка'),
+                        tr('Сейф «{0}» пропадёт из боковой панели. Зашифрованные данные останутся на месте.').format(name)):
+            vaults.forget(name)
+            self._vaults_changed()
+
+    def _vaults_changed(self):
+        for w in MainWindow.windows:
+            try:
+                w.sidebar.rebuild()
+            except RuntimeError:
+                pass
+
+    def image_action(self, kind, paths, arg):
+        """Поворот, уменьшение, смена формата, очистка метаданных — в фоне, без зависания окна."""
+        from . import imagetools
+        from .utils import run_async
+        if kind == "strip":
+            if not csd.question(self, tr('Убрать данные из фото'),
+                                tr('Из {0} будут удалены место съёмки (GPS), модель камеры, дата и другие сведения. '
+                                   'Сами снимки не изменятся. Отменить это нельзя. Продолжить?').format(items_text(len(paths))),
+                                yes=tr('Убрать')):
+                return
+        fn = {"rotate": imagetools.rotate, "resize": imagetools.resize, "convert": imagetools.convert,
+              "strip": imagetools.strip_metadata}[kind]
+        self.toast(tr('Обработка изображений: {0}…').format(items_text(len(paths))))
+        dirs = sorted({os.path.dirname(p) for p in paths})
+        self._dirs_busy(dirs, True)
+
+        def work():
+            return fn(paths, arg) if arg is not None else fn(paths)
+
+        def done(res):
+            self._dirs_busy(dirs, False)
+            n, errors, created = res or (0, [tr('неизвестная ошибка')], [])
+            for p in paths:
+                thumbnails.loader().invalidate(p)
+            self._page_call("refresh")
+            if created:
+                page = self.folder_page()
+                if page is not None:
+                    page.select_when_ready(created)
+            if errors:
+                csd.warning(self, tr('Не всё получилось'), "\n".join(errors[:10]))
+            else:
+                self.toast(tr('Готово: {0}').format(items_text(n)))
+        run_async(work, done)
+
+    def open_archive(self, path, page=None):
+        """Архив — как папка (только чтение). Если система не умеет, распаковываем рядом, как раньше."""
+        from . import archives
+        job = archives.ArchiveMount(path, self)
+        self._arch_job = job
+        self.toast(tr('Открываю архив…'))
+
+        def done(ok, mpath, err):
+            if ok and mpath:
+                pg = page if page is not None and getattr(page, "kind", "") == "folder" else self.folder_page()
+                if pg is None:
+                    self.active_pane.add_tab(mpath)
+                else:
+                    pg.navigate(mpath)
+                    pg.focus_view()
+            elif is_archive(path) and os.access(os.path.dirname(path), os.W_OK):
+                log(f"archive mount failed ({err}), extracting instead")
+                self.ops.start("extract", [path], os.path.dirname(path), extra={"open_after": True})
+            else:
+                csd.warning(self, tr('Не удалось открыть архив'), err or path)
+        job.finished.connect(done)
+        job.start()
+
+    def close_archive(self, page, root, src):
+        from . import archives
+        for p in self.all_folder_pages():
+            if p.location == root or p.location.startswith(root + "/"):
+                p.navigate(os.path.dirname(src) if src and os.path.isdir(os.path.dirname(src)) else os.path.expanduser("~"))
+        if src:
+            QTimer.singleShot(300, lambda: archives.unmount(src))
 
     def reveal(self, path):
         page = self.folder_page()
@@ -1227,7 +1385,31 @@ class MainWindow(QMainWindow):
         tm.addAction(tr('Снять все метки'), lambda: tags.store().clear(paths))
         if single and not os.path.isdir(p0) and mime_for(p0).name().startswith("image/"):
             m.addAction(I("computer"), tr('Сделать фоном рабочего стола'), lambda: self.set_wallpaper(p0))
+        from . import imagetools, sendto
+        imgs = [x for x in paths if imagetools.is_image(x)]
+        if imgs:
+            im = m.addMenu(I("image"), tr('Изображение') if len(imgs) == 1 else tr('Изображения ({0})').format(len(imgs)))
+            im.addAction(I("refresh"), tr('Повернуть вправо'), lambda: self.image_action("rotate", imgs, 90))
+            im.addAction(I("refresh"), tr('Повернуть влево'), lambda: self.image_action("rotate", imgs, -90))
+            im.addSeparator()
+            rm = im.addMenu(tr('Уменьшить (копия)'))
+            for px, label in imagetools.SIZES:
+                rm.addAction(label, lambda px=px: self.image_action("resize", imgs, px))
+            cm = im.addMenu(tr('Сохранить как (копия)'))
+            for ext, label in imagetools.FORMATS:
+                cm.addAction(label, lambda ext=ext: self.image_action("convert", imgs, ext))
+            im.addSeparator()
+            im.addAction(tr('Убрать место съёмки и данные камеры'), lambda: self.image_action("strip", imgs, None))
+        if not any(os.path.isdir(x) for x in paths):
+            sm = Menu(self)
+            sm.setTitle(tr('Отправить'))
+            sm.setIcon(I("forward"))
+            if sendto.build_menu(sm, paths, I):
+                m.addMenu(sm)
         m.addAction(I("archive"), tr('Сжать в ZIP'), lambda: self.compress(paths))
+        from . import archives as _arch
+        if single and _arch.is_browsable(p0):
+            m.addAction(I("open"), tr('Открыть как папку'), lambda: self.open_archive(p0, page))
         arch = [p for p in paths if is_archive(p)]
         if arch:
             m.addAction(I("archive"), tr('Извлечь сюда'), lambda: self.ops.start("extract", arch, os.path.dirname(arch[0])))
@@ -1498,6 +1680,38 @@ class MainWindow(QMainWindow):
         msg = self.ops.undo()
         self.toast(msg or tr('Нечего отменять'))
 
+    def toggle_terminal(self):
+        """Встроенный терминал внизу окна. Без библиотеки pyte — внешний терминал."""
+        from . import terminal
+        if self.term_panel is not None and self.term_panel.isVisible():
+            self._close_terminal()
+            return
+        if not terminal.HAVE_PYTE:
+            self.toast(tr('Встроенный терминал недоступен (нет модуля pyte) — открываю обычный'))
+            self.terminal_here()
+            return
+        loc = self._target_dir() or os.path.expanduser("~")
+        if self.term_panel is None:
+            self.term_panel = terminal.TerminalPanel(loc, lambda p: open_terminal(p) or self.toast(tr('Терминал не найден')))
+            self.term_panel.closed.connect(self._close_terminal)
+            self.content_split.addWidget(self.term_panel)
+            h = self.content_split.height()
+            self.content_split.setSizes([max(200, h - 240), 240])
+        else:
+            self.term_panel.follow(loc)
+        self.term_panel.show()
+        self.term_panel.view.setFocus()
+
+    def _close_terminal(self):
+        if self.term_panel is None:
+            return
+        panel = self.term_panel
+        self.term_panel = None
+        panel.stop()
+        panel.hide()
+        panel.deleteLater()
+        self._page_call("focus_view")
+
     def terminal_here(self):
         loc = self._target_dir() or os.path.expanduser("~")
         if not open_terminal(loc):
@@ -1610,7 +1824,15 @@ class MainWindow(QMainWindow):
             def done(ok, msg):
                 if ok or netmounts.is_mounted(place):
                     self.sidebar.rebuild()
-                    self.navigate(place["mount"])
+                    # первый список файлов облака читаем в фоне, потом открываем папку уже готовой
+                    from .utils import run_async
+
+                    def warm():
+                        try:
+                            return len(os.listdir(place["mount"]))
+                        except OSError:
+                            return 0
+                    run_async(warm, lambda _n: self.navigate(place["mount"]))
                 else:
                     csd.warning(self, tr('Не удалось подключить'), msg or "rclone mount")
             job.finished.connect(done)
@@ -1835,6 +2057,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, e):
         self.dock.clear()
+        if self.term_panel is not None:
+            self.term_panel.stop()
         sess = {}
         for i, pane in enumerate(self.panes):
             sess[f"pane{i}"] = [p.location for p in pane.page_list if getattr(p, "kind", "") == "folder"]
@@ -1857,6 +2081,9 @@ class MainWindow(QMainWindow):
             job["thread"].wait(3000)
         if self in MainWindow.windows:
             MainWindow.windows.remove(self)
+        if not MainWindow.windows:
+            from . import vaults
+            vaults.lock_all()          # сейфы запираются вместе с программой
         e.accept()
 
 
@@ -2017,6 +2244,8 @@ def main():
     app.setDesktopFileName(APP_ID)
     session.install_signal_handlers(app)
     app.aboutToQuit.connect(session.end)
+    from . import vaults as _vaults
+    app.aboutToQuit.connect(_vaults.lock_all)
     start_freeze_watchdog(app)
     try:  # перевод стандартных окон Qt (палитра цветов, кнопки OK/Отмена)
         from PySide6.QtCore import QTranslator, QLibraryInfo

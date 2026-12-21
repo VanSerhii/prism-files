@@ -417,12 +417,14 @@ QPlainTextEdit, QTextEdit {{ background: {c['alt']}; border: 1px solid {c['borde
 #SectionTitle {{ font-size: 12px; font-weight: 500; letter-spacing: 0.5px; color: {c['muted']}; }}
 #EmptyHint {{ color: {c['muted']}; font-size: 14px; }}
 #InfoBar {{ background: {sel_hover}; border-bottom: 1px solid {c['border']}; }}
+#TerminalHead {{ background: {c['window']}; border-top: 1px solid {c['border']}; }}
 #SearchChips {{ border-bottom: 1px solid {c['border']}; }}
 QToolButton#Chip {{ border: 1px solid {c['border']}; border-radius: 13px; padding: 3px 12px; min-height: 20px; }}
 QToolButton#Chip::menu-indicator {{ image: none; width: 0; }}
 QToolButton#Chip:hover {{ border-color: {acc}; }}
 QToolButton#Chip[active="true"] {{ background: {acc}; color: white; border-color: {acc}; }}
-QToolButton#OpsButton {{ border-radius: 10px; padding: 0 10px; color: {acc}; font-weight: 500; }}
+QToolButton#OpsButton[busy="true"] {{ border-radius: 10px; padding: 0 10px; color: {acc}; font-weight: 500;
+    border: 1px solid {acc}; }}
 QDialog[csd="true"] {{ background: transparent; }}
 #DialogHeader {{ background: transparent; }}
 #DialogTitle {{ font-weight: 500; color: {c['text']}; }}

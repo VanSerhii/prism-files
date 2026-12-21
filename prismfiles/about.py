@@ -46,7 +46,8 @@ class TextViewer(CsdDialog):
         except (OSError, TypeError):
             text = tr('Файл не найден.')
         if markdown:
-            view.setMarkdown(text)
+            from .utils import notes_html
+            view.setHtml(notes_html(text))
         else:
             f = view.font()
             f.setFamily("monospace")

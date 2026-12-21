@@ -32,6 +32,44 @@ AUDIO_EXT = {".mp3", ".ogg", ".oga", ".opus", ".flac", ".wav", ".m4a", ".aac", "
 ARCHIVE_EXT = (".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".tar.zst",
                ".7z", ".rar", ".jar", ".apk", ".cbz", ".epub", ".docx", ".xlsx", ".pptx", ".odt", ".ods")
 MD_EXT = {".md", ".markdown"}
+OFFICE_EXT = (".doc", ".docx", ".odt", ".rtf", ".xls", ".xlsx", ".ods", ".ppt", ".pptx", ".odp", ".odg",
+              ".pps", ".ppsx", ".dotx", ".xlsm", ".docm")
+
+
+def soffice():
+    return shutil.which("soffice") or shutil.which("libreoffice")
+
+
+def office_to_pdf(path):
+    """Документ Office → PDF через LibreOffice (в фоне, с кэшем). Путь к PDF или None."""
+    import hashlib
+    exe = soffice()
+    if not exe:
+        return None
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    cache = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "prism-files", "office")
+    os.makedirs(cache, exist_ok=True)
+    out = os.path.join(cache, hashlib.md5(f"{path}:{st.st_mtime}:{st.st_size}".encode()).hexdigest() + ".pdf")
+    if os.path.exists(out):
+        return out
+    tmp = tempfile.mkdtemp(prefix="prism-office-")
+    # отдельный профиль: иначе, если LibreOffice уже открыт, преобразование молча не выполняется
+    profile = "file://" + os.path.join(tempfile.gettempdir(), f"prism-lo-profile-{os.getuid()}")
+    try:
+        subprocess.run([exe, "--headless", "--norestore", f"-env:UserInstallation={profile}",
+                        "--convert-to", "pdf", "--outdir", tmp, path], capture_output=True, timeout=90)
+        made = [f for f in os.listdir(tmp) if f.lower().endswith(".pdf")]
+        if made:
+            shutil.move(os.path.join(tmp, made[0]), out)
+            return out
+    except Exception:  # noqa: BLE001
+        pass
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return None
 
 
 def _fmt_dur(sec):
@@ -461,6 +499,7 @@ class QuickLook(CsdDialog):
                              + tr('← → листать, пробел — закрыть'))
         e = thumbnails.ext_of(p)
         low = p.lower()
+        self.loading.setText(tr('Загрузка…'))
         self.stack.setCurrentWidget(self.loading)
         if is_dir:
             self._later(lambda: list_folder(p), self._show_folder)
@@ -480,6 +519,14 @@ class QuickLook(CsdDialog):
             self.play.setText(tr('Воспроизвести'))
             self._later(lambda: (thumbnails.make_thumbnail(p, 1024) if video else audio_cover(p), probe_media(p)),
                         lambda r: self._show_media(p, r))
+        elif low.endswith(OFFICE_EXT) and soffice() and thumbnails.HAS_PDFTOPPM:
+            self.loading.setText(tr('Готовлю просмотр документа…'))
+            self._set_zoom_controls(True)
+            self._later(lambda: (lambda pdf: (pdf, pdf_pages(pdf)) if pdf else None)(office_to_pdf(p)),
+                        lambda r: self._start_pdf(*r) if r else self._show_image(None, p))
+        elif low.endswith(OFFICE_EXT):
+            self._later(lambda: thumbnails.make_thumbnail(p, 1024), lambda img: self._show_image(img, p))
+            self.caption.setText(self.caption.text() + " · " + tr('для просмотра документов установите LibreOffice'))
         elif low.endswith(ARCHIVE_EXT):
             self._later(lambda: list_archive(p), self._show_archive)
         elif e in MD_EXT:

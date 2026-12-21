@@ -528,7 +528,8 @@ class Worker(QObject):
             self._check()
             name = os.path.basename(src)
             stem = name
-            for ext in (".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".txz", ".zip", ".tar"):
+            for ext in (".tar.gz", ".tar.bz2", ".tar.xz", ".tar.zst", ".tgz", ".tbz2", ".txz", ".zip", ".tar",
+                        ".7z", ".rar", ".iso"):
                 if stem.lower().endswith(ext):
                     stem = stem[: -len(ext)]
                     break
@@ -551,6 +552,30 @@ class Worker(QObject):
                         self.done_bytes += m.file_size
                         self.files_done += 1
                         self._emit()
+            elif not tarfile.is_tarfile(src):
+                # 7z, RAR, ISO и прочее — внешней программой (7z или bsdtar из libarchive)
+                self.current = name
+                self.files_total += 1
+                self._emit()
+                tool = shutil.which("7z") or shutil.which("7zz") or shutil.which("7za")
+                if tool:
+                    cmd = [tool, "x", "-y", "-bd", f"-o{target}", "--", src]
+                elif shutil.which("bsdtar"):
+                    cmd = ["bsdtar", "-xf", src, "-C", target]
+                else:
+                    raise OSError(tr('Для этого архива нужна программа 7-Zip: sudo apt install 7zip'))
+                import subprocess as _sp
+                p = _sp.Popen(cmd, stdout=_sp.DEVNULL, stderr=_sp.PIPE, stdin=_sp.DEVNULL)
+                while p.poll() is None:
+                    if self._cancel:
+                        p.kill()
+                        raise Cancelled()
+                    time.sleep(0.2)
+                if p.returncode != 0:
+                    err = (p.stderr.read() or b"").decode(errors="ignore").strip().splitlines()
+                    raise OSError(err[-1] if err else f"{os.path.basename(cmd[0])}: {p.returncode}")
+                self.files_done += 1
+                self._emit()
             else:
                 with tarfile.open(src) as tf:
                     members = tf.getmembers()

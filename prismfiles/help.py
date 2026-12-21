@@ -354,6 +354,10 @@ class HelpDialog(CsdDialog):
         td {{ padding: 4px 10px; }}
         th {{ padding: 4px 10px; color: {c['muted']}; text-align: left; }}
         a {{ color: {acc}; }}
+        .ver {{ background: {theme.rgba(acc, 0.10)}; margin: 14px 0 6px 0; }}
+        .badge {{ background: {acc}; color: #ffffff; font-size: 17pt; font-weight: 300; }}
+        .vtitle {{ font-size: 13pt; font-weight: 500; }}
+        .muted {{ color: {c['muted']}; }}
         """
 
     def _image(self, name):

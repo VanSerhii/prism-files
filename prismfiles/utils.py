@@ -131,6 +131,10 @@ def gvfs_root_of(path):
     except (OSError, ValueError):
         pass
     share = params.get("share", "")
+    if kind == "archive":
+        from .archives import source_of_entry
+        src = source_of_entry(entry)
+        return (base + entry, os.path.basename(src or "") or tr('Архив'), None)
     if kind == "smb-share":
         label, uri = f"{share} — {pretty}", f"smb://{host}/{_up.quote(share)}/"
     elif kind == "google-drive":
@@ -1049,7 +1053,11 @@ def launch_app(app, paths):
 
 def is_archive(path):
     low = path.lower()
-    return low.endswith((".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz"))
+    if low.endswith((".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz")):
+        return True
+    # 7z, RAR, ISO — если есть чем распаковать
+    return low.endswith((".7z", ".rar", ".iso", ".tar.zst")) and bool(
+        shutil.which("7z") or shutil.which("7zz") or shutil.which("7za") or shutil.which("bsdtar"))
 
 
 def unique_name(directory, name):
@@ -1123,3 +1131,33 @@ def system_file_manager():
             if os.path.exists(os.path.join(d, app)):
                 return app
     return None
+
+
+def notes_html(md_text):
+    """Описание изменений (Markdown) для показа в программе: без картинок из интернета,
+    только на языке интерфейса (если описание двуязычное) и без слишком жирного шрифта."""
+    import re as _re
+    from PySide6.QtGui import QTextDocument
+    from .i18n import LANG
+    lines = [l for l in (md_text or "").splitlines() if not _re.match(r"\s*!\[[^\]]*\]\([^)]*\)\s*$", l)]
+    want_ru = (LANG or "ru") in ("ru", "uk")
+    out, skip = [], False
+    for l in lines:
+        if l.startswith("### ") and ("🇬🇧" in l or "🇷🇺" in l):
+            skip = ("🇬🇧" in l) == want_ru
+            l = l.replace("🇬🇧", "").replace("🇷🇺", "").replace("###  ", "### ")
+        elif l.startswith("## ") or (l.startswith("### ") and skip):
+            skip = False
+        if l.startswith("**Install / Установка:**") or l.startswith("**Prism Files** — a modern"):
+            continue
+        if not skip:
+            out.append(l)
+    doc = QTextDocument()
+    doc.setMarkdown("\n".join(out))
+    html = doc.toHtml()
+    # Qt делает заголовки и <b> полужирными (600–700) — смягчаем до 500, как во всей программе
+    html = _re.sub(r"font-weight:\s*(600|700|800|bold)", "font-weight:500", html)
+    html = _re.sub(r"font-size:xx-large", "font-size:17pt", html)
+    html = _re.sub(r"font-size:x-large", "font-size:14pt", html)
+    html = _re.sub(r"font-size:large", "font-size:12pt", html)
+    return html

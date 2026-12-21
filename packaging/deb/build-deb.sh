@@ -124,8 +124,9 @@ Homepage: https://github.com/VanSerhii/prism-files
 Installed-Size: $SIZE
 Depends: python3 (>= 3.10), python3-venv, python3-pip, libxcb-cursor0, xdg-utils
 Recommends: poppler-utils, ffmpegthumbnailer, ffmpeg, rclone, fuse3, gvfs-backends, gvfs-fuse, smbclient,
- avahi-utils, libsecret-tools, udisks2, ntfs-3g, libnotify-bin, policykit-1 | pkexec
-Suggests: 7zip, wsdd
+ avahi-utils, libsecret-tools, udisks2, ntfs-3g, libnotify-bin, imagemagick, 7zip, gocryptfs,
+ policykit-1 | pkexec
+Suggests: libarchive-tools, wsdd, libreoffice-core
 Description: Modern file manager for Ubuntu and Linux Mint
  Prism Files is a beautiful file manager inspired by Deepin and Windows Explorer:
  tabs, dual pane with compare and sync, quick look, gallery for photos,
@@ -144,6 +145,7 @@ if [ "\$1" = "configure" ]; then
         rm -rf "\$VENV"
         if python3 -m venv "\$VENV" && \\
            "\$VENV/bin/pip" install --quiet --no-deps "PySide6-Essentials==\$QT_PIN" "shiboken6==\$QT_PIN"; then
+            "\$VENV/bin/pip" install --quiet "pyte>=0.8.1,<0.9" || true
             echo "Prism Files: Qt \$QT_PIN установлен."
         else
             rm -rf "\$VENV"

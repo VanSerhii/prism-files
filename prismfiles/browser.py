@@ -10,7 +10,7 @@ from PySide6.QtGui import QIcon, QColor, QPainter, QBrush, QPen, QKeySequence, Q
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QStackedWidget, QTreeView,
                                QListView, QAbstractItemView, QStyledItemDelegate, QLineEdit,
                                QTabBar, QToolButton, QLabel, QHeaderView, QStyle, QFrame,
-                               QPushButton)
+                               QPushButton, QSizePolicy)
 
 try:
     from PySide6.QtGui import QFileSystemModel
@@ -775,6 +775,10 @@ class InfoBar(QFrame):
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 6, 8, 6)
         self.label = QLabel()
+        # длинный текст переносится, а не раздвигает панель (иначе две панели делятся неровно)
+        self.label.setWordWrap(True)
+        self.label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.label.setMinimumWidth(80)
         lay.addWidget(self.label, 1)
         self.buttons = []
         self.lay = lay
@@ -1004,6 +1008,19 @@ class FolderPage(QWidget):
                 self.info.show_message(tr('Это ссылка на папку «{0}».').format(real),
                                        [(tr('Открыть оригинал'), lambda *_a, r=real: self.navigate(r))])
             self.apply_watch_policy()
+            from .archives import archive_of
+            arch = archive_of(location)
+            if arch:
+                root, src = arch
+                win = self.window()
+                btns = []
+                if src and os.access(os.path.dirname(src), os.W_OK) and hasattr(win, "ops"):
+                    btns.append((tr('Извлечь всё'), lambda *_a, s=src: win.ops.start(
+                        "extract", [s], os.path.dirname(s), extra={"open_after": True})))
+                if hasattr(win, "close_archive"):
+                    btns.append((tr('Закрыть архив'), lambda *_a, r=root, s=src: win.close_archive(self, r, s)))
+                self.info.show_message("🗜  " + tr('Архив «{0}» открыт как папка: файлы можно открывать и '
+                                                  'перетаскивать, изменять — нельзя.').format(os.path.basename(src)), btns)
             if os.path.normpath(location) == os.path.normpath(trash_files_dir()):
                 self.info.show_message(tr('Корзина. Отсюда можно восстановить файлы или очистить её.'),
                                        [(tr('Очистить корзину'), self._empty_trash_request)])

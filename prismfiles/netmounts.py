@@ -227,7 +227,18 @@ def safe_name(name):
 
 
 def is_mounted(place):
-    return os.path.ismount(place["mount"])
+    """По таблице подключений, без обращения к самой папке: у только что подключённого
+    облака первое обращение ждёт ответа сервера, и окно могло «не отвечать»."""
+    want = os.path.normpath(place["mount"])
+    try:
+        with open("/proc/self/mounts", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) > 1 and parts[1].replace("\\040", " ") == want:
+                    return True
+    except OSError:
+        return os.path.ismount(place["mount"])
+    return False
 
 
 def gvfs_mounts():
@@ -240,6 +251,8 @@ def gvfs_mounts():
         return out
     for n in sorted(names):
         kind, _, rest = n.partition(":")
+        if kind == "archive":
+            continue          # открытые как папки архивы — не сетевые места
         params = dict(kv.split("=", 1) for kv in rest.split(",") if "=" in kv)
         params = {k: urllib.parse.unquote(v) for k, v in params.items()}
         host = params.get("host") or params.get("server") or ""
@@ -361,11 +374,19 @@ class RcloneJob(QObject):
 
     timeout_ms = 0
     log_file = None
+    prepare = None
 
     def start(self):
         os.makedirs(MOUNT_ROOT, exist_ok=True)
         self._timed_out = False
-        self.proc.start(rclone(), self.args)
+        if self.prepare is not None:
+            from .utils import run_async
+            run_async(self.prepare, self._start_proc)
+        else:
+            self._start_proc([])
+
+    def _start_proc(self, extra):
+        self.proc.start(rclone(), self.args + list(extra or []))
         if self.timeout_ms:
             self._timer = QTimer(self)
             self._timer.setSingleShot(True)
@@ -489,9 +510,18 @@ def clear_stale_mount(path):
             pass
 
 
+def _prepare_mount_point(path):
+    """Подготовка папки подключения. Выполняется в фоне: если прошлое подключение «зависло»,
+    обращение к папке может ждать десятки секунд — окно в это время не должно замирать."""
+    clear_stale_mount(path)
+    os.makedirs(path, exist_ok=True)
+    try:
+        return ["--allow-non-empty"] if os.listdir(path) else []
+    except OSError:
+        return []
+
+
 def mount_job(place, parent=None):
-    clear_stale_mount(place["mount"])
-    os.makedirs(place["mount"], exist_ok=True)
     # кэш файлов и списков папок: повторное открытие папок и эскизы не ходят в облако каждый раз
     # есть файлы «всегда на этом компьютере» — кэш больше и дольше, чтобы они не вытеснялись
     try:
@@ -504,11 +534,6 @@ def mount_job(place, parent=None):
             "--vfs-cache-max-age", "8760h" if pinned else "24h", "--dir-cache-time", "10m",
             "--poll-interval", "1m", "--attr-timeout", "10s", "--vfs-read-chunk-size", "16M",
             "--buffer-size", "16M", "--volname", place["name"]]
-    try:
-        if os.listdir(place["mount"]):       # в пустой точке подключения что-то осталось — rclone откажется
-            args.append("--allow-non-empty")
-    except OSError:
-        pass
     # журнал подключения: после ухода rclone в фон ошибки видны только в нём
     logf = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "prism-files",
                         f"rclone-{safe_name(place['name'])}.log")
@@ -519,6 +544,7 @@ def mount_job(place, parent=None):
     except OSError:
         logf = None
     job = RcloneJob(args, parent)
+    job.prepare = lambda p=place["mount"]: _prepare_mount_point(p)
     job.log_file = logf
     job.timeout_ms = 120000     # MEGA и большие диски сначала читают весь список файлов
     return job

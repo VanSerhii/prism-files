@@ -22,7 +22,7 @@ ICON_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
 say() { printf "\033[1;34m==>\033[0m %s\n" "$*"; }
 warn() { printf "\033[1;33m!!\033[0m %s\n" "$*"; }
 
-PKGS="python3 python3-venv python3-pip libxcb-cursor0 xdg-utils poppler-utils ffmpegthumbnailer ffmpeg ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient gvfs-backends gvfs-fuse wsdd"
+PKGS="python3 python3-venv python3-pip libxcb-cursor0 xdg-utils poppler-utils ffmpegthumbnailer ffmpeg imagemagick 7zip gocryptfs ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient gvfs-backends gvfs-fuse wsdd"
 if [ "$UPDATE" = 1 ]; then
     say "Обновление: системные пакеты не трогаю."
 elif command -v apt-get >/dev/null 2>&1; then
@@ -33,7 +33,7 @@ elif command -v apt-get >/dev/null 2>&1; then
         python3 python3-venv python3-pip libxcb-cursor0 xdg-utils || \
         warn "Не удалось установить обязательные пакеты: python3-venv и libxcb-cursor0."
     # дополнительные: ставим по одному, чтобы отсутствие одного не мешало остальным
-    for pkg in poppler-utils ffmpegthumbnailer ffmpeg libnotify-bin ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient \
+    for pkg in poppler-utils ffmpegthumbnailer ffmpeg libnotify-bin imagemagick 7zip libarchive-tools gocryptfs ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient \
                gvfs-backends gvfs-fuse wsdd libsecret-tools; do
         if dpkg -s "$pkg" >/dev/null 2>&1; then
             continue
@@ -79,6 +79,9 @@ else
         "$PREFIX/venv/bin/pip" install --progress-bar on "$QT_SPEC"
     qt_ok || warn "Qt не загружается — проверьте подключение к интернету и запустите установку ещё раз."
 fi
+# встроенный терминал (F4) — небольшая библиотека pyte
+"$PREFIX/venv/bin/python" -c "import pyte" 2>/dev/null || \
+    "$PREFIX/venv/bin/pip" install --quiet "pyte>=0.8.1,<0.9" || warn "pyte не установлен — F4 будет открывать внешний терминал."
 
 if pgrep -f "python.* -m prismfiles" >/dev/null 2>&1; then
     say "Закрываю запущенный Prism Files, чтобы заработала новая версия…"

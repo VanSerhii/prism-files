@@ -77,6 +77,8 @@ def repair(python=None, quiet=False):
         args.append("--quiet")
     r = subprocess.run(args + spec, capture_output=quiet, text=True)
     ok = r.returncode == 0 and not check(py)
+    if ok:   # встроенный терминал; без него программа работает
+        subprocess.run(pip + ["install", "--quiet", "pyte>=0.8.1,<0.9"], capture_output=True, text=True)
     log(f"repair {'ok' if ok else 'failed'}" + ("" if ok or not quiet else f": {(r.stderr or '')[-400:]}"))
     return ok
 

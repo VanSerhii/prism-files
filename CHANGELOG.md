@@ -1,5 +1,28 @@
 # История изменений / Changelog
 
+## 1.2.0
+**Prism Files** — a modern file manager for Ubuntu 24.04+ and Linux Mint 22+ · современный файловый менеджер для Ubuntu 24.04+ и Linux Mint 22+.
+
+![Prism Files](https://raw.githubusercontent.com/VanSerhii/prism-files/main/docs/screenshots/dark.png)
+
+### 🇬🇧 What's new in 1.2
+- **Archives as folders** — double-click a ZIP, 7z, RAR, TAR or ISO to browse it without extracting.
+- **Image actions** — rotate, shrink, convert to JPG/PNG/WebP, remove location and camera data, for many photos at once.
+- **Send** — by e-mail, to Telegram, to your phone (KDE Connect / GSConnect) or via Bluetooth.
+- **Built-in terminal (F4)** at the bottom of the window, following the current folder.
+- **Office documents in quick look** — Word, Excel and PowerPoint page by page (with LibreOffice).
+- **Vaults** — password-protected encrypted folders (gocryptfs) that lock themselves when the app closes.
+
+### 🇷🇺 Что нового в 1.2
+- **Архивы как папки** — двойной щелчок по ZIP, 7z, RAR, TAR или ISO открывает его без распаковки.
+- **Действия с картинками** — повернуть, уменьшить, сохранить как JPG/PNG/WebP, убрать место съёмки и данные камеры — сразу для многих фото.
+- **Отправить** — по почте, в Telegram, на телефон (KDE Connect / GSConnect) или по Bluetooth.
+- **Встроенный терминал (F4)** внизу окна, сам переходит в текущую папку.
+- **Документы Office в быстром просмотре** — Word, Excel и PowerPoint по страницам (с LibreOffice).
+- **Сейфы** — зашифрованные папки с паролем (gocryptfs), запираются сами при закрытии программы.
+
+**Install / Установка:** `prism-files_*_all.deb` — double click / двойной щелчок; or / или `./install.sh` from the archive / из архива.
+
 ## 1.1.1
 **Prism Files** — a modern file manager for Ubuntu 24.04+ and Linux Mint 22+ · современный файловый менеджер для Ubuntu 24.04+ и Linux Mint 22+.
 

@@ -162,7 +162,8 @@ class UpdateDialog(CsdDialog):
         notes = QTextBrowser()
         notes.setOpenExternalLinks(True)
         try:
-            notes.setMarkdown(info["notes"] or tr('Описание изменений не указано.'))
+            from .utils import notes_html
+            notes.setHtml(notes_html(info["notes"] or tr('Описание изменений не указано.')))
         except Exception:
             notes.setPlainText(info["notes"])
         lay.addWidget(notes, 1)
