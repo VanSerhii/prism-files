@@ -1,0 +1,38 @@
+# Сборка Flatpak — экспериментальная, запускается вручную:
+# вкладка Actions → «Flatpak» → Run workflow (или: gh workflow run flatpak.yml).
+# Отдельно от выпуска, чтобы её ошибки не отмечали коммиты и выпуски красным крестиком.
+name: Flatpak
+
+on:
+  workflow_dispatch:
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v5
+      - name: Модуль PySide6 для Flatpak
+        working-directory: packaging/flatpak
+        run: |
+          pip install --quiet requirements-parser pyyaml
+          curl -sSLO https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/master/pip/flatpak-pip-generator.py
+          python3 flatpak-pip-generator.py --runtime=org.freedesktop.Sdk//24.08 \
+            "PySide6-Essentials==$(cat ../../prismfiles/data/qt-version)" -o python3-pyside6
+      - name: Собирать из этой версии кода
+        working-directory: packaging/flatpak
+        run: |
+          python3 - <<'EOF'
+          import re
+          p = "io.github.vanserhii.PrismFiles.yml"
+          s = open(p).read()
+          s = re.sub(r"      - type: git\n        url: [^\n]+\n        tag: [^\n]+", "      - type: dir\n        path: ../..", s)
+          open(p, "w").write(s)
+          EOF
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: prism-files.flatpak
+          manifest-path: packaging/flatpak/io.github.vanserhii.PrismFiles.yml
+          cache-key: flatpak-${{ github.sha }}

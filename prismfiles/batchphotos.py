@@ -457,6 +457,8 @@ class BatchPhotosDialog(CsdDialog):
             txt = tr('Всего: {0} → примерно {1}').format(human_size(self._total_bytes), human_size(est))
             if saved > 0:
                 txt += " · " + tr('освободится ≈ {0}').format(human_size(saved))
+            else:
+                txt += " · " + tr('снимки уже сжаты — уменьшите размер или качество, чтобы выиграть место')
             self.total.setText(txt)
 
     # ---------------------------------------------------------------- запуск

@@ -536,6 +536,10 @@ class ThemePicker(QWidget):
         for c in range(12):
             self.grid.setColumnStretch(c, 0)
         self.grid.setColumnStretch(cols, 1)
+        # высоту задаём явно: в прокручиваемой странице настроек heightForWidth не всегда учитывается,
+        # и на Qt 6.12 сетка карточек схлопывалась в пустую полоску
+        rows = (len(btns) + cols - 1) // cols
+        self.setMinimumHeight(rows * 112)
 
     def resizeEvent(self, e):
         super().resizeEvent(e)

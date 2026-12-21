@@ -7,6 +7,8 @@
 3. Отправьте тег: `git tag v1.2.0 && git push origin v1.2.0`.
    GitHub Actions (`.github/workflows/release.yml`) соберёт архив, пакет `.deb`, `SHA256SUMS`
    и опубликует выпуск. Можно и вручную: `./release.sh` (с GitHub CLI `gh` — сам опубликует).
+   Сборка Flatpak (экспериментальная) запускается отдельно и только вручную:
+   Actions → «Flatpak» → Run workflow, или `gh workflow run flatpak.yml`.
 
 ## Автопроверка
 

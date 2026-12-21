@@ -106,6 +106,9 @@ class TerminalView(QWidget):
             except OSError:
                 pass
             env = dict(os.environ, TERM="xterm-256color", COLORTERM="truecolor", PRISM_FILES_TERMINAL="1")
+            if not _utf8_locale_ok(env):
+                # язык системы без сгенерированной локали: иначе bash покажет русские имена как «M-PM-…»
+                env["LC_ALL"] = "C.UTF-8"
             env.pop("QT_QPA_PLATFORM", None)
             sh = user_shell()
             try:
@@ -459,3 +462,22 @@ class TerminalPanel(QFrame):
 
     def stop(self):
         self.view.stop()
+
+
+def _utf8_locale_ok(env):
+    """Есть ли в системе локаль с UTF-8, указанная в окружении (LC_ALL / LC_CTYPE / LANG)."""
+    import locale
+    name = env.get("LC_ALL") or env.get("LC_CTYPE") or env.get("LANG") or ""
+    if "utf" not in name.lower().replace("-", ""):
+        return False
+    cur = locale.setlocale(locale.LC_CTYPE)
+    try:
+        locale.setlocale(locale.LC_CTYPE, name)
+        return True
+    except locale.Error:
+        return False
+    finally:
+        try:
+            locale.setlocale(locale.LC_CTYPE, cur)
+        except locale.Error:
+            pass

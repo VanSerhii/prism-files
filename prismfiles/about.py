@@ -118,7 +118,9 @@ class AboutDialog(CsdDialog):
             il = QLabel()
             il.setPixmap(icons.svg_icon(ic, acc).pixmap(18, 18))
             cl.addWidget(il)
-            cl.addWidget(QLabel(text), 1)
+            tl_ = QLabel(text)
+            tl_.setWordWrap(True)          # длинная подпись переносится, а не обрезается
+            cl.addWidget(tl_, 1)
             grid.addWidget(card, i // 3, i % 3)
         lay.addLayout(grid)
 

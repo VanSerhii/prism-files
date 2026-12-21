@@ -34,8 +34,12 @@ FAILED = []
 def pump(ms=300):
     import time
     end = time.monotonic() + ms / 1000
+    from PySide6.QtCore import QCoreApplication, QEvent
     while time.monotonic() < end:
         app.processEvents()
+        # processEvents() не удаляет виджеты, отложенные deleteLater(): без этого на снимке
+        # остаются старые надписи поверх новых (в живой программе такого нет)
+        QCoreApplication.sendPostedEvents(None, QEvent.DeferredDelete)
         time.sleep(0.01)
 
 
@@ -156,8 +160,10 @@ def run(mode):
     try:
         from prismfiles import notes
         notes.store().set(os.path.join(d, "Заметки.md"), "Договор подписан, оригинал у бухгалтера")
-        w.preview.show_paths([os.path.join(d, "Заметки.md")])
-        pump(300)
+        w.navigate(d)
+        pump(500)
+        w.page().select_paths([os.path.join(d, "Заметки.md")])
+        pump(500)
         shot(w, f"{mode}-17-note-preview")
     except Exception:  # noqa: BLE001
         traceback.print_exc()

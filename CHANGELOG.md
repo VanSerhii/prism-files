@@ -1,5 +1,22 @@
 # История изменений / Changelog
 
+## 1.4.1
+### 🇬🇧 Fixes
+- Settings → Appearance: theme cards could collapse into an empty strip.
+- Dark theme: radio buttons (for example in “Process photos”) were almost invisible.
+- Files and folders get their own icons even when the system has no icon theme.
+- About window: feature tiles wrap their text instead of cutting it off.
+- Built-in terminal: Cyrillic folder names display correctly even if the system language locale is not generated.
+- Process photos: a hint when the photos are already compressed and nothing would be saved.
+
+### 🇷🇺 Исправления
+- Настройки → «Оформление»: карточки тем могли схлопнуться в пустую полоску.
+- Тёмная тема: переключатели-кружки (например, в «Обработать фото») были почти не видны.
+- У файлов и папок есть значки, даже если в системе не установлена тема значков.
+- Окно «О программе»: подписи плиток переносятся, а не обрезаются.
+- Встроенный терминал: русские имена папок отображаются правильно, даже если локаль языка не сгенерирована.
+- Обработка фото: подсказка, если снимки уже сжаты и место не освободится.
+
 ## 1.4.0
 **Prism Files** — a modern file manager for Ubuntu 24.04+ and Linux Mint 22+ · современный файловый менеджер для Ubuntu 24.04+ и Linux Mint 22+.
 

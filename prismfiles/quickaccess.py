@@ -27,6 +27,8 @@ def _subtitle(key):
     if os.path.normpath(key) == os.path.normpath(trash_files_dir()):
         return tr('Удалённые файлы можно вернуть')
     home = os.path.expanduser("~")
+    if os.path.normpath(key) == os.path.normpath(home):
+        return tr('Ваша личная папка')
     return "~" + key[len(home):] if key.startswith(home + os.sep) else key
 
 

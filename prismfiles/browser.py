@@ -169,7 +169,19 @@ class FolderProxy(QSortFilterProxyModel):
             if info.isDir():
                 return f"{info.fileName()}\n{self.data(index.siblingAtColumn(1))}" + extra
             return (tr('{0}\nТип: {1}\nРазмер: {2}\nИзменён: {3}').format(info.fileName(), self.fs.type(sidx), human_size(info.size()), info.lastModified().toString('dd.MM.yyyy HH:mm'))) + extra
-        return super().data(index, role)
+        res = super().data(index, role)
+        if role == Qt.DecorationRole and index.column() == 0 and (res is None or (isinstance(res, QIcon) and res.isNull())):
+            # в системе нет темы значков (минимальная установка): рисуем свои, чтобы файлы не были «голыми»
+            is_dir = self.fs.isDir(self.mapToSource(index))
+            key = "folder" if is_dir else "doc"
+            ic = FolderProxy._fallback.get(key)
+            if ic is None:
+                from . import icons as _icons
+                ic = FolderProxy._fallback[key] = _icons.svg_icon(key, theme.accent if is_dir else theme.c["muted"])
+            return ic
+        return res
+
+    _fallback = {}
 
     _type_icons = {}
 

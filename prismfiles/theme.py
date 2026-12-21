@@ -406,6 +406,11 @@ QPushButton:disabled {{ color: {c['muted']}; }}
 QComboBox, QSpinBox {{ background: {c['input']}; border: 1px solid {c['border']}; border-radius: 8px;
                        padding: 4px 10px; color: {c['text']}; }}
 QCheckBox {{ color: {c['text']}; spacing: 8px; }}
+QRadioButton {{ color: {c['text']}; spacing: 8px; }}
+QRadioButton::indicator {{ width: 12px; height: 12px; border-radius: 8px; border: 2px solid {c['muted']};
+                           background: {c['base']}; }}
+QRadioButton::indicator:hover {{ border-color: {acc}; }}
+QRadioButton::indicator:checked {{ border: 5px solid {acc}; width: 6px; height: 6px; background: #ffffff; }}
 QGroupBox {{ border: 1px solid {c['border']}; border-radius: 10px; margin-top: 14px; padding: 10px; }}
 QGroupBox::title {{ subcontrol-origin: margin; left: 12px; color: {c['muted']}; }}
 QPlainTextEdit, QTextEdit {{ background: {c['alt']}; border: 1px solid {c['border']}; border-radius: 8px;
