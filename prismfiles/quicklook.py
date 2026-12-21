@@ -391,8 +391,15 @@ class QuickLook(CsdDialog):
         self.media = QWidget()
         ml = QHBoxLayout(self.media)
         ml.setContentsMargins(0, 0, 0, 0)
+        from . import media
+        left = QVBoxLayout()
         self.poster = ImageView()
-        ml.addWidget(self.poster, 3)
+        left.addWidget(self.poster, 1)
+        self.player = media.make(self, show_video=True, win=parent)
+        left.addWidget(self.player, 1 if media.AVAILABLE else 0)
+        lw = QWidget()
+        lw.setLayout(left)
+        ml.addWidget(lw, 3)
         side = QVBoxLayout()
         side.addStretch()
         self.media_info = InfoTable()
@@ -482,6 +489,8 @@ class QuickLook(CsdDialog):
         if self.movie is not None:
             self.movie.stop()
             self.movie = None
+        if hasattr(self.player, "stop"):
+            self.player.stop()
         self.prev_b.setEnabled(self.index > 0)
         self.next_b.setEnabled(self.index < len(self.paths) - 1)
         name = os.path.basename(p.rstrip("/")) or p
@@ -516,7 +525,14 @@ class QuickLook(CsdDialog):
             self.media_info.set_rows({})
             self.stack.setCurrentWidget(self.media)
             video = e in thumbnails.VIDEO_EXT
-            self.play.setText(tr('Воспроизвести'))
+            self.play.setText(tr('Открыть в проигрывателе'))
+            from . import media
+            if media.AVAILABLE:
+                self.player.load(p, autoplay=True)
+                self.poster.setVisible(not video)
+                self.player.setVisible(True)
+            else:
+                self.poster.setVisible(True)
             self._later(lambda: (thumbnails.make_thumbnail(p, 1024) if video else audio_cover(p), probe_media(p)),
                         lambda r: self._show_media(p, r))
         elif low.endswith(OFFICE_EXT) and soffice() and thumbnails.HAS_PDFTOPPM:
@@ -678,5 +694,7 @@ class QuickLook(CsdDialog):
     def done(self, r):
         if self.movie is not None:
             self.movie.stop()
+        if hasattr(self.player, "stop"):
+            self.player.stop()
         self.token += 1
         super().done(r)

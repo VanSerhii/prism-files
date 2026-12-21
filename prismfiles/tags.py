@@ -20,6 +20,11 @@ TAG_COLORS = [
     ("gray", tr('Серый'), "#8b93a1"),
 ]
 TAG_BY_ID = {t[0]: t for t in TAG_COLORS}
+# «Избранное» — звёздочка на файле (хранится как особая метка), «Недавние» — не метка, а список
+STAR = "star"
+RECENT = "recent"
+TAG_BY_ID[STAR] = (STAR, tr('Избранное'), "#f5c211")
+TAG_BY_ID[RECENT] = (RECENT, tr('Недавние'), "#3584e4")
 
 
 class TagStore(QObject):

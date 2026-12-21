@@ -353,7 +353,8 @@ class ItemDelegate(QStyledItemDelegate):
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing)
         r = 4 if not self.icon_mode else 5
-        colors = [QColor(tags.TAG_BY_ID[x][2]) for x in sorted(t) if x in tags.TAG_BY_ID]
+        starred = tags.STAR in t
+        colors = [QColor(tags.TAG_BY_ID[x][2]) for x in sorted(t) if x in tags.TAG_BY_ID and x != tags.STAR]
         if self.icon_mode:
             x = option.rect.right() - 10
             y = option.rect.top() + 10
@@ -368,6 +369,13 @@ class ItemDelegate(QStyledItemDelegate):
             painter.setPen(QPen(QColor(theme.c["base"]), 1.5))
             painter.setBrush(QBrush(col))
             painter.drawEllipse(QPoint(int(x + i * step), int(y)), r, r)
+        if starred:      # звёздочка «Избранное» — рядом с цветными метками
+            sx = x + len(colors) * step
+            f = painter.font()
+            f.setPixelSize(13 if self.icon_mode else 12)
+            painter.setFont(f)
+            painter.setPen(QColor("#e5a50a"))
+            painter.drawText(QRect(int(sx) - 8, int(y) - 9, 16, 18), Qt.AlignCenter, "★")
         painter.restore()
 
     def sizeHint(self, option, index):

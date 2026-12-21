@@ -69,5 +69,7 @@ modules:
         EOF
       - chmod 755 /app/bin/prism-files
     sources:
-      - type: dir
-        path: ../..
+      # для Flathub — точный выпуск с GitHub; для локальной сборки замените на  type: dir, path: ../..
+      - type: git
+        url: https://github.com/VanSerhii/prism-files.git
+        tag: v1.3.0

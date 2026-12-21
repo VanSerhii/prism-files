@@ -70,7 +70,7 @@ class JobRow(QFrame):
     def _build_buttons(self):
         job, ops = self.job, self.ops
         if job.get("state") == "running":
-            self.pause_b = _btn("win-min", tr('Пауза / продолжить'), self._toggle)
+            self.pause_b = _btn("pause", tr('Пауза / продолжить'), self._toggle)
             self.btns.addWidget(self.pause_b)
             self.btns.addWidget(_btn("eye", tr('Показать окно операции'), self._show))
         else:
@@ -102,7 +102,7 @@ class JobRow(QFrame):
             p = self._paused()
             self.state.setText(tr('На паузе') if p else tr('Выполняется · {0}%').format(int(job.get("frac", 0) * 100)))
             if hasattr(self, "pause_b"):
-                self.pause_b.setIcon(icons.svg_icon("forward" if p else "win-min"))
+                self.pause_b.setIcon(icons.svg_icon("play" if p else "pause"))
         else:
             try:
                 n = self.ops.queue.index(job) + 1

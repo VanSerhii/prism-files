@@ -57,6 +57,16 @@ jobs:
           curl -sSLO https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/master/pip/flatpak-pip-generator.py
           python3 flatpak-pip-generator.py --runtime=org.freedesktop.Sdk//24.08 \
             "PySide6-Essentials==$(cat ../../prismfiles/data/qt-version)" -o python3-pyside6
+      - name: Собирать из этой версии кода
+        working-directory: packaging/flatpak
+        run: |
+          python3 - <<'EOF'
+          import re
+          p = "io.github.vanserhii.PrismFiles.yml"
+          s = open(p).read()
+          s = re.sub(r"      - type: git\n        url: [^\n]+\n        tag: [^\n]+", "      - type: dir\n        path: ../..", s)
+          open(p, "w").write(s)
+          EOF
       - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
         with:
           bundle: prism-files.flatpak

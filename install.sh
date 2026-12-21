@@ -74,8 +74,11 @@ else
     [ -n "$(qt_version)" ] && say "Qt $(qt_version) → $QT_PIN: переустанавливаю начисто…"
     # лишние пакеты Qt (Addons, WebEngine, Pdf) программе не нужны; при разных версиях
     # они перезаписывают общие файлы и ломают запуск — убираем их
+    # проигрыватель (PySide6-Addons) был — ставим его заново той же версией
+    ADDONS=""
+    "$PREFIX/venv/bin/pip" show PySide6-Addons >/dev/null 2>&1 && [ -n "$QT_PIN" ] && ADDONS="PySide6-Addons==$QT_PIN"
     "$PREFIX/venv/bin/pip" uninstall -y PySide6 PySide6_Addons PySide6_WebEngine PySide6_Pdf >/dev/null 2>&1 || true
-    "$PREFIX/venv/bin/pip" install --force-reinstall --no-deps --progress-bar on "$QT_SPEC" "shiboken6${QT_PIN:+==$QT_PIN}" || \
+    "$PREFIX/venv/bin/pip" install --force-reinstall --no-deps --progress-bar on "$QT_SPEC" "shiboken6${QT_PIN:+==$QT_PIN}" $ADDONS || \
         "$PREFIX/venv/bin/pip" install --progress-bar on "$QT_SPEC"
     qt_ok || warn "Qt не загружается — проверьте подключение к интернету и запустите установку ещё раз."
 fi

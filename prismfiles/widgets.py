@@ -436,6 +436,7 @@ class Sidebar(QFrame):
     paneRequested = Signal(int)          # следующее действие — в левой (0) или правой (1) панели
     tagActivated = Signal(str)
     savedSearchActivated = Signal(object)
+    phoneActivated = Signal(object)
     vaultActivated = Signal(str)
     vaultLockRequested = Signal(str)
     vaultAddRequested = Signal()
@@ -490,6 +491,9 @@ class Sidebar(QFrame):
         # значки как в боковой панели Finder (macOS): тонкие символы в цвет акцента
         acc = theme.accent
         self._item(tr('Этот компьютер'), icons.svg_icon("computer", acc), COMPUTER_LOCATION)
+        for tid, sym in ((tags.RECENT, "clock"), (tags.STAR, "star")):
+            it = self._item(tags.TAG_BY_ID[tid][1], icons.svg_icon(sym, acc), None, kind="tag")
+            it.setData(0, LOC_ROLE + 10, tid)
         from .utils import special_folder_icon
         symbols = {"user-home": "home", "user-desktop": "desktop", "folder-documents": "doc",
                    "folder-download": "download", "folder-pictures": "image", "folder-music": "music",
@@ -510,6 +514,7 @@ class Sidebar(QFrame):
         self._drive_sig = None
         self._drive_items = []
         self._add_drives()
+        self._add_phones()
         self._add_network()
         from . import vaults
         vl = vaults.load()
@@ -596,6 +601,18 @@ class Sidebar(QFrame):
             else:
                 self.tree.addTopLevelItem(it)
             self._drive_items.append(it)
+
+    def _add_phones(self):
+        from . import phones
+        devs = phones.devices()
+        if not devs:
+            return
+        self._section(tr('Телефоны'))
+        for dev in devs:
+            via = tr('по кабелю') if dev["kind"] == "usb" else tr('по Wi-Fi')
+            it = self._item(dev["name"], icons.svg_icon("usb", theme.accent), dev.get("path"), kind="phone",
+                            tooltip=f"{dev['name']} — {via}")
+            it.setData(0, LOC_ROLE + 14, dev)
 
     def _add_network(self):
         from . import netmounts
@@ -692,6 +709,9 @@ class Sidebar(QFrame):
         if kind == "vault":
             self.vaultActivated.emit(it.data(0, LOC_ROLE + 13))
             return
+        if kind == "phone":
+            self.phoneActivated.emit(it.data(0, LOC_ROLE + 14))
+            return
         if kind == "nethost":
             self.netHostRequested.emit(it.data(0, LOC_ROLE + 11))
             return
@@ -770,7 +790,7 @@ class Sidebar(QFrame):
         kind = it.data(0, KIND_ROLE)
         loc = it.data(0, LOC_ROLE)
         m = Menu(self)
-        if self.dual and kind not in ("net-add", "tag", "saved", "vault", "vault-add") and (loc or kind in ("net", "unmounted", "nethost", "gvfs")):
+        if self.dual and kind not in ("net-add", "tag", "saved", "vault", "vault-add", "phone") and (loc or kind in ("net", "unmounted", "nethost", "gvfs")):
             # в режиме двух панелей можно сразу выбрать, где открыть: например, Яндекс слева, MEGA справа
             m.addAction(icons.svg_icon("dual"), tr('Открыть в левой панели'), lambda: self._open_in_pane(it, 0))
             m.addAction(icons.svg_icon("dual"), tr('Открыть в правой панели'), lambda: self._open_in_pane(it, 1))

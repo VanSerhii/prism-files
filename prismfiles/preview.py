@@ -175,6 +175,12 @@ class PreviewPanel(QFrame):
         self.visual.addWidget(self.image)
         self.visual.addWidget(self.text)
         lay.addWidget(self.visual)
+        from . import media
+        self.player = media.make(self, show_video=True, win=None)
+        self.player.hide()
+        if media.AVAILABLE:
+            self.player.playing.connect(self._media_playing)
+        lay.addWidget(self.player)
 
         self.title = QLabel()
         self.title.setObjectName("PreviewTitle")
@@ -235,6 +241,21 @@ class PreviewPanel(QFrame):
 
     def show_paths(self, paths, location=None, count=0):
         self.paths = [p for p in paths if p]
+        from . import media
+        if hasattr(self.player, "stop"):
+            self.player.stop()
+        self.player.setVisible(len(self.paths) == 1 and media.is_media(self.paths[0])
+                               and not os.path.isdir(self.paths[0]))
+        self.visual.setVisible(True)
+        if self.player.isVisible() and media.AVAILABLE:
+            self.player.load(self.paths[0], autoplay=False)
+            self.player.video.setVisible(False)      # пока не нажали ▶ — видна миниатюра
+
+    def _media_playing(self, on):
+        from . import media
+        if on and self.paths and media.is_video(self.paths[0]):
+            self.visual.setVisible(False)
+            self.player.video.setVisible(True)
         if self.size_thread is not None:
             self.size_thread.stop()
             self.size_thread = None

@@ -759,7 +759,11 @@ class ResultsPage(QWidget):
         head.setObjectName("InfoBar")
         hl = QHBoxLayout(head)
         hl.setContentsMargins(14, 8, 10, 8)
-        if tag:
+        if tag == tags.STAR:
+            text = tr('<b>Избранное</b> — отмечайте файлы и папки звёздочкой: правая кнопка → «Добавить в избранное»')
+        elif tag == tags.RECENT:
+            text = tr('<b>Недавние файлы</b> — открытые в Prism Files и в других программах')
+        elif tag:
             t = tags.TAG_BY_ID[tag]
             text = tr('Файлы с меткой <b>«{0}»</b>').format(t[1])
         else:
@@ -912,7 +916,12 @@ class ResultsPage(QWidget):
     def fill_tag(self):
         self.model.removeRows(0, self.model.rowCount())
         rows = []
-        for p in tags.store().paths_with(self.tag):
+        if self.tag == tags.RECENT:
+            from . import recent
+            src = [p for p, _t in recent.items()]
+        else:
+            src = tags.store().paths_with(self.tag)
+        for p in src:
             try:
                 st = os.stat(p)
                 rows.append((p, os.path.isdir(p), st.st_size, st.st_mtime))

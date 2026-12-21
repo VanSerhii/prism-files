@@ -251,8 +251,8 @@ def gvfs_mounts():
         return out
     for n in sorted(names):
         kind, _, rest = n.partition(":")
-        if kind == "archive":
-            continue          # открытые как папки архивы — не сетевые места
+        if kind in ("archive", "mtp", "gphoto2", "afc"):
+            continue          # архивы и телефоны показываются в своих разделах
         params = dict(kv.split("=", 1) for kv in rest.split(",") if "=" in kv)
         params = {k: urllib.parse.unquote(v) for k, v in params.items()}
         host = params.get("host") or params.get("server") or ""

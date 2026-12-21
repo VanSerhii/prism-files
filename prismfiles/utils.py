@@ -891,7 +891,19 @@ def terminal_command(term, path):
     return [term]  # xterm, urxvt и другие — берут рабочую папку процесса
 
 
-def open_terminal(path):
+def _exec_args(term, command):
+    """Как попросить конкретный терминал выполнить команду."""
+    name = _term_name(term) or term
+    if name in ("xdg-terminal-exec", "kitty", "foot"):
+        return list(command)
+    if name in ("gnome-terminal", "gnome-terminal-server", "ptyxis", "kgx", "gnome-console", "wezterm"):
+        return ["--"] + list(command)
+    if name in ("xfce4-terminal", "mate-terminal", "terminator"):
+        return ["-x"] + list(command)
+    return ["-e"] + list(command)
+
+
+def open_terminal(path, command=None):
     term = find_terminal()
     if not term:
         return False
@@ -899,6 +911,8 @@ def open_terminal(path):
     env = dict(os.environ)
     env["PWD"] = path  # оболочка не должна унаследовать старую папку программы
     cmd = terminal_command(term, path)
+    if command:
+        cmd = cmd + _exec_args(term, command)
     try:  # для диагностики: какой терминал и с какими параметрами запущен
         log = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "prism-files",
                            "prism-files.log")

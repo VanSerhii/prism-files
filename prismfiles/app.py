@@ -199,6 +199,9 @@ class MainWindow(QMainWindow):
         self.sidebar.saved_searches = list(self.cfg.get("saved_searches", []))
         self.sidebar.savedSearchActivated.connect(self.open_saved_search)
         self.sidebar.vaultActivated.connect(self.open_vault)
+        self.sidebar.phoneActivated.connect(self.open_phone)
+        from . import phones as _phones
+        _phones.watcher(QApplication.instance()).changed.connect(self._nas_changed)
         self.sidebar.vaultLockRequested.connect(self.lock_vault)
         self.sidebar.vaultAddRequested.connect(self.new_vault)
         self.sidebar.vaultForgetRequested.connect(self.forget_vault)
@@ -304,6 +307,8 @@ class MainWindow(QMainWindow):
         return cfg
 
     def save_cfg(self):
+        if any(getattr(w, "_loading_settings", False) for w in MainWindow.windows):
+            return          # загружены настройки из файла — не затираем их при выходе
         cfg = dict(self.cfg)
         for k, v in getattr(self, "_safe_saved", {}).items():
             from .session import SAFE_OVERRIDES
@@ -644,6 +649,10 @@ class MainWindow(QMainWindow):
         m.addAction(icons.svg_icon("terminal"), tr('Открыть терминал здесь\tShift+F4'), self.terminal_here)
         m.addAction(icons.svg_icon("dual"), tr('Сравнить панели…\tCtrl+Shift+E'), self.compare_panes)
         m.addAction(icons.svg_icon("lock"), tr('Новый сейф…'), self.new_vault)
+        m.addAction(icons.svg_icon("terminal"), tr('Свои действия…'), lambda: __import__(
+            "prismfiles.actions", fromlist=["x"]).editor(self))
+        m.addAction(icons.svg_icon("transfer"), tr('Перенос настроек…'), lambda: __import__(
+            "prismfiles.transfer", fromlist=["x"]).dialog(self))
         m.addAction(icons.svg_icon("copy"), tr('Операции…\tCtrl+Shift+O'), self.show_operations)
         m.addSeparator()
         self.hidden_menu_action = m.addAction(icons.svg_icon("eye"), tr('Показывать скрытые файлы\tCtrl+H'))
@@ -1107,6 +1116,9 @@ class MainWindow(QMainWindow):
             return
         dirs = [p for p in paths if os.path.isdir(p)]
         files = [p for p in paths if not os.path.isdir(p)]
+        if files:
+            from . import recent
+            recent.record(files)
         if dirs:
             if len(dirs) == 1 and not files and page is not None and getattr(page, "kind", "") == "folder":
                 page.navigate(dirs[0])
@@ -1128,6 +1140,45 @@ class MainWindow(QMainWindow):
                 self.ops.start("extract", [f], os.path.dirname(f), extra={"open_after": True})
                 continue
             open_path(f)
+
+    def open_phone(self, dev):
+        from . import phones
+        if dev.get("path") and os.path.isdir(dev["path"]):
+            self.navigate(dev["path"])
+            return
+        self.toast(tr('Подключаю {0}…').format(dev["name"]))
+        job = phones.PhoneMount(dev, self)
+        self._phone_job = job
+
+        def done(ok, path, err):
+            if ok:
+                phones.watcher().refresh()
+                self.navigate(path)
+            else:
+                csd.warning(self, dev["name"], err or tr('Не удалось открыть телефон'))
+        job.finished.connect(done)
+        job.start()
+
+    def compare_files(self, a, b):
+        from .filecompare import CompareFilesDialog
+        CompareFilesDialog(a, b, self).show()
+
+    def run_action(self, action, paths):
+        from . import actions
+        cwd = self._target_dir() or os.path.dirname(paths[0])
+
+        def done(ok, err):
+            self._page_call("refresh")
+            if ok:
+                self.toast(tr('«{0}» — готово').format(action["name"]))
+            else:
+                csd.warning(self, action["name"], err or tr('неизвестная ошибка'))
+        try:
+            actions.run(action, paths, cwd, done)
+            if not action.get("terminal"):
+                self.toast(tr('«{0}» выполняется…').format(action["name"]))
+        except Exception as e:  # noqa: BLE001
+            csd.warning(self, action["name"], str(e))
 
     # ---- сейфы (зашифрованные папки) ----
     def _vault(self, name):
@@ -1383,6 +1434,9 @@ class MainWindow(QMainWindow):
             a.toggled.connect(lambda on, t=tid: tags.store().set_tag(paths, t, on))
         tm.addSeparator()
         tm.addAction(tr('Снять все метки'), lambda: tags.store().clear(paths))
+        starred = all(tags.STAR in tags.store().tags_for(x) for x in paths)
+        m.addAction(I("star"), tr('Убрать из избранного') if starred else tr('Добавить в избранное'),
+                    lambda: tags.store().set_tag(paths, tags.STAR, not starred))
         if single and not os.path.isdir(p0) and mime_for(p0).name().startswith("image/"):
             m.addAction(I("computer"), tr('Сделать фоном рабочего стола'), lambda: self.set_wallpaper(p0))
         from . import imagetools, sendto
@@ -1400,6 +1454,16 @@ class MainWindow(QMainWindow):
                 cm.addAction(label, lambda ext=ext: self.image_action("convert", imgs, ext))
             im.addSeparator()
             im.addAction(tr('Убрать место съёмки и данные камеры'), lambda: self.image_action("strip", imgs, None))
+        if len(paths) == 2 and all(os.path.isfile(x) for x in paths):
+            m.addAction(I("dual"), tr('Сравнить файлы'), lambda: self.compare_files(*paths))
+        from . import actions as _acts
+        mine = [x for x in _acts.load() if _acts.applies(x, paths)]
+        am = m.addMenu(I("terminal"), tr('Действия'))
+        for act in mine:
+            am.addAction(act["name"], lambda a=act: self.run_action(a, paths))
+        if mine:
+            am.addSeparator()
+        am.addAction(tr('Настроить действия…'), lambda: _acts.editor(self))
         if not any(os.path.isdir(x) for x in paths):
             sm = Menu(self)
             sm.setTitle(tr('Отправить'))

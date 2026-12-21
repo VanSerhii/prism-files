@@ -71,6 +71,10 @@ def repair(python=None, quiet=False):
     spec = [f"PySide6-Essentials=={pin}", f"shiboken6=={pin}"] if pin else ["PySide6-Essentials>=6.6"]
     log(f"repair start, pin={pin}")
     pip = [py, "-m", "pip"]
+    # проигрыватель (PySide6-Addons) был установлен — поставим его заново той же версией, что и Qt
+    had_addons = subprocess.run(pip + ["show", "PySide6-Addons"], capture_output=True, text=True).returncode == 0
+    if had_addons and pin:
+        spec.append(f"PySide6-Addons=={pin}")
     subprocess.run(pip + ["uninstall", "-y", *EXTRAS], capture_output=True, text=True)
     args = pip + ["install", "--force-reinstall", "--no-deps"]
     if quiet:

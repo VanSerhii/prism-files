@@ -1,5 +1,30 @@
 # История изменений / Changelog
 
+## 1.3.0
+**Prism Files** — a modern file manager for Ubuntu 24.04+ and Linux Mint 22+ · современный файловый менеджер для Ubuntu 24.04+ и Linux Mint 22+.
+
+![Prism Files](https://raw.githubusercontent.com/VanSerhii/prism-files/main/docs/screenshots/light.png)
+
+### 🇬🇧 What's new in 1.3
+- **Favorites and recent files** at the top of the sidebar; star any file or folder.
+- **Phones in the sidebar** — Android by cable, iPhone, and phones from KDE Connect / GSConnect open like folders.
+- **Media player** in the preview pane and quick look (installs on first use, about 60 MB).
+- **Compare two files** — texts side by side with differences highlighted, images next to each other.
+- **Custom actions** — your own commands in the context menu, with ready examples.
+- **Settings transfer** — save everything to one file and open it on another computer.
+- The **Operations** button is always on the toolbar; Google Drive connects without freezing the window.
+
+### 🇷🇺 Что нового в 1.3
+- **Избранное и недавние файлы** вверху боковой панели; звёздочка на любом файле или папке.
+- **Телефоны в боковой панели** — Android по кабелю, iPhone и телефоны из KDE Connect / GSConnect открываются как папки.
+- **Проигрыватель** в панели предпросмотра и быстром просмотре (ставится при первом использовании, около 60 МБ).
+- **Сравнение двух файлов** — тексты бок о бок с подсветкой отличий, картинки рядом.
+- **Свои действия** — свои команды в контекстном меню, есть готовые примеры.
+- **Перенос настроек** — всё в один файл, чтобы открыть на другом компьютере.
+- Кнопка **«Операции»** всегда на панели; Google Диск подключается без зависания окна.
+
+**Install / Установка:** `prism-files_*_all.deb` — double click / двойной щелчок; or / или `./install.sh` from the archive / из архива.
+
 ## 1.2.0
 **Prism Files** — a modern file manager for Ubuntu 24.04+ and Linux Mint 22+ · современный файловый менеджер для Ubuntu 24.04+ и Linux Mint 22+.
 
