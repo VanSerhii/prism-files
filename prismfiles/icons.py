@@ -70,6 +70,8 @@ _P = {
     "folder": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     "check": '<path d="M20 6L9 17l-5-5"/>',
     "chevron-down": '<path d="M6 9l6 6 6-6"/>',
+    "chevron-up": '<path d="M6 15l6-6 6 6"/>',
+    "sidebar": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M5.5 8h1.5M5.5 11h1.5M5.5 14h1.5"/>',
 }
 
 _cache = {}

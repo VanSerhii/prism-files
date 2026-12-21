@@ -745,6 +745,7 @@ class ResultsPage(QWidget):
     revealRequested = Signal(str)
     saveRequested = Signal(object)
     kind = "search"
+    prev_page = None   # папка, к которой вернёт «Назад», если список открыт на её месте
 
     def __init__(self, root, query, content=False, hidden=False, tag=None, parent=None, filters=None):
         super().__init__(parent)
@@ -769,7 +770,10 @@ class ResultsPage(QWidget):
         else:
             text = tr('Поиск <b>«{0}»</b> в {1}').format(query, display_name(root))
         self.head_label = QLabel(text)
+        self.head_label.setWordWrap(True)
+        self.head_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         hl.addWidget(self.head_label, 1)
+        head.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         self.status = QLabel("")
         self.status.setObjectName("Muted")
         hl.addWidget(self.status)
@@ -809,11 +813,9 @@ class ResultsPage(QWidget):
         self.view.installEventFilter(self)
         self.view.viewport().installEventFilter(self)
         lay.addWidget(self.view)
-        self.empty = QLabel(tr('Ничего не найдено'))
-        self.empty.setObjectName("EmptyHint")
-        self.empty.setAlignment(Qt.AlignCenter)
+        self.empty = self._empty_state(tag)
         self.empty.hide()
-        lay.addWidget(self.empty)
+        lay.addWidget(self.empty, 1)
         self.hidden = hidden
         if tag:
             self.fill_tag()
@@ -912,6 +914,41 @@ class ResultsPage(QWidget):
         self.status.setText(tr('Найдено: {0}').format(n) + (tr(' · идёт поиск…') if running and done is None else ""))
         self.empty.setVisible(n == 0 and not running)
         self.view.setVisible(n > 0 or running)
+
+    def _empty_state(self, tag):
+        """Пустой список: крупный значок, заголовок и подсказка, что сделать."""
+        from PySide6.QtCore import QSize as _QSize
+        if tag == tags.STAR:
+            sym, title, hint = "star", tr('Здесь пока пусто'), \
+                tr('Щёлкните правой кнопкой по файлу или папке и выберите «Добавить в избранное».')
+        elif tag == tags.RECENT:
+            sym, title, hint = "clock", tr('Недавних файлов пока нет'), \
+                tr('Здесь появятся файлы, которые вы открываете.')
+        elif tag:
+            sym, title, hint = "tag", tr('Файлов с этой меткой нет'), \
+                tr('Метку можно поставить в контекстном меню файла.')
+        else:
+            sym, title, hint = "search", tr('Ничего не найдено'), ""
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.addStretch(2)
+        ic = QLabel()
+        ic.setPixmap(icons.svg_icon(sym, theme.c["muted"]).pixmap(_QSize(64, 64)))
+        ic.setAlignment(Qt.AlignCenter)
+        v.addWidget(ic)
+        t = QLabel(title)
+        t.setObjectName("EmptyHint")
+        t.setStyleSheet("font-size: 17px; font-weight: 600;")
+        t.setAlignment(Qt.AlignCenter)
+        v.addWidget(t)
+        if hint:
+            h = QLabel(hint)
+            h.setObjectName("Muted")
+            h.setWordWrap(True)
+            h.setAlignment(Qt.AlignCenter)
+            v.addWidget(h)
+        v.addStretch(3)
+        return w
 
     def fill_tag(self):
         self.model.removeRows(0, self.model.rowCount())

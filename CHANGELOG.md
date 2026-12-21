@@ -1,5 +1,16 @@
 # История изменений / Changelog
 
+## 1.3.1
+### 🇬🇧 What's new
+- **Sidebar settings** (Settings → Sidebar): choose which quick access items to show and in what order, add your own folders, hide sections you don't need, restore the default set in one click.
+- “Recent” and “Favorites” now open in the same tab, like in Files (Nautilus); “Back” returns to the previous folder. The sidebar highlights the right item.
+- Clear empty states for Favorites, Recent and tags.
+
+### 🇷🇺 Что нового
+- **Настройка боковой панели** (Настройки → «Боковая панель»): какие пункты быстрого доступа показывать и в каком порядке, свои папки, скрытие ненужных разделов, возврат стандартного набора одной кнопкой.
+- «Недавние» и «Избранное» открываются в той же вкладке, как в «Файлах» (Nautilus); «Назад» возвращает к прежней папке. В боковой панели подсвечивается нужный пункт.
+- Понятный вид пустых «Избранного», «Недавних» и меток.
+
 ## 1.3.0
 **Prism Files** — a modern file manager for Ubuntu 24.04+ and Linux Mint 22+ · современный файловый менеджер для Ubuntu 24.04+ и Linux Mint 22+.
 

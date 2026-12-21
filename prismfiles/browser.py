@@ -817,6 +817,7 @@ class FolderPage(QWidget):
     zoomRequested = Signal(int)
     renamed = Signal(str, str)
     kind = "folder"
+    prev_page = None
 
     def __init__(self, location, settings, parent=None):
         super().__init__(parent)
@@ -1400,18 +1401,55 @@ class Pane(QWidget):
         i = self.tabbar.currentIndex()
         return self.page_list[i] if 0 <= i < len(self.page_list) else None
 
+    def _wire(self, page):
+        if getattr(page, "_pf_wired", False):
+            return
+        page._pf_wired = True
+        page.focused.connect(lambda: self.activated.emit(self))
+        if hasattr(page, "locationChanged"):
+            page.locationChanged.connect(lambda _loc, p=page: self._update_tab(p))
+        self.main.wire_page(page, self)
+
     def add_page(self, page, activate=True):
         self.page_list.append(page)
         self.pages.addWidget(page)
         i = self.tabbar.addTab(page.icon(), page.title())
         self.tabbar.setTabToolTip(i, getattr(page, "location", "") or page.title())
-        page.focused.connect(lambda: self.activated.emit(self))
-        if hasattr(page, "locationChanged"):
-            page.locationChanged.connect(lambda _loc, p=page: self._update_tab(p))
         if activate:
             self.tabbar.setCurrentIndex(i)
             self.pages.setCurrentWidget(page)
-        self.main.wire_page(page, self)
+        self._wire(page)
+        return page
+
+    def swap_current(self, page):
+        """Показать другую страницу в той же вкладке (как в Nautilus): «Недавние», «Избранное»
+        и метки открываются на месте текущей папки, а папка с её историей ждёт кнопки «Назад»."""
+        i = self.tabbar.currentIndex()
+        if not 0 <= i < len(self.page_list):
+            return self.add_page(page)
+        old = self.page_list[i]
+        if old is page:
+            return page
+        is_folder = lambda p: getattr(p, "kind", "") == "folder"
+        if is_folder(page):
+            page.prev_page = None
+        else:
+            page.prev_page = old if is_folder(old) else getattr(old, "prev_page", None)
+        self.page_list[i] = page
+        self.pages.addWidget(page)
+        self.pages.setCurrentWidget(page)
+        self.pages.removeWidget(old)
+        self._wire(page)
+        if old is not getattr(page, "prev_page", None):
+            # список больше не нужен; папку оставляем, только если к ней вернёт «Назад»
+            old.prev_page = None
+            if hasattr(old, "stop"):
+                old.stop()
+            old.deleteLater()
+        self.tabbar.setTabText(i, page.title())
+        self.tabbar.setTabIcon(i, page.icon())
+        self.tabbar.setTabToolTip(i, getattr(page, "location", "") or page.title())
+        self.currentChanged.emit()
         return page
 
     def _new_tab_clicked(self):
@@ -1443,6 +1481,10 @@ class Pane(QWidget):
         page = self.page_list.pop(i)
         self.tabbar.removeTab(i)
         self.pages.removeWidget(page)
+        prev = getattr(page, "prev_page", None)
+        if prev is not None:
+            page.prev_page = None
+            prev.deleteLater()
         if hasattr(page, "stop"):
             page.stop()
         page.deleteLater()

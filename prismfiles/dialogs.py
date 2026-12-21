@@ -913,7 +913,7 @@ class PrefGroup(QWidget):
 class SettingsDialog(CsdDialog):
     """Настройки: слева разделы, справа карточки с параметрами (как «Параметры» GNOME)."""
 
-    def __init__(self, settings, parent=None, live_preview=None):
+    def __init__(self, settings, parent=None, live_preview=None, start_page=None):
         super().__init__(parent)
         self.s = dict(settings)
         self.orig = dict(settings)
@@ -1042,6 +1042,16 @@ class SettingsDialog(CsdDialog):
         v.addWidget(g)
         v.addStretch()
 
+        # ---------- Боковая панель ----------
+        v = page(tr('Боковая панель'), "sidebar")
+        self.sidebar_page = self.pages.count() - 1
+        from .quickaccess import QuickAccessEditor
+        from .widgets import default_quick_access
+        self.qa_editor = QuickAccessEditor(self.s.get("quick_access") or default_quick_access(),
+                                           set(self.s.get("sidebar_hidden", [])))
+        v.addWidget(self.qa_editor)
+        v.addStretch()
+
         # ---------- Система ----------
         v = page(tr('Система'), "computer")
         g = PrefGroup()
@@ -1135,7 +1145,7 @@ class SettingsDialog(CsdDialog):
         v.addWidget(g)
         v.addStretch()
 
-        self.nav.setCurrentRow(0)
+        self.nav.setCurrentRow(self.sidebar_page if start_page == "sidebar" else 0)
         bar = QHBoxLayout()
         bar.setContentsMargins(20, 10, 20, 14)
         bar.addStretch()
@@ -1190,6 +1200,10 @@ class SettingsDialog(CsdDialog):
         return row
 
     def values(self):
+        self.s.update({
+            "quick_access": self.qa_editor.quick_access(),
+            "sidebar_hidden": self.qa_editor.hidden_sections(),
+        })
         self.s.update({
             "theme": self.theme_picker.value(),
             "language": self.lang.currentData(),

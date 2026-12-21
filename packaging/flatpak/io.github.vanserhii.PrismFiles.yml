@@ -72,4 +72,4 @@ modules:
       # для Flathub — точный выпуск с GitHub; для локальной сборки замените на  type: dir, path: ../..
       - type: git
         url: https://github.com/VanSerhii/prism-files.git
-        tag: v1.3.0
+        tag: v1.3.1

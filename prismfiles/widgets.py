@@ -416,8 +416,35 @@ DEV_ROLE = Qt.UserRole + 4
 EJECT_ROLE = Qt.UserRole + 5
 
 
+QA_COMPUTER, QA_RECENT, QA_STAR = "@computer", "@recent", "@star"
+QA_SPECIAL = (QA_COMPUTER, QA_RECENT, QA_STAR)
+QA_ROLE = Qt.UserRole + 40
+# разделы боковой панели, которые можно скрыть (ключ, название)
+SIDEBAR_SECTIONS = (("drives", 'Диски'), ("phones", 'Телефоны'), ("network", 'Сеть'),
+                    ("vaults", 'Сейфы'), ("tags", 'Метки'), ("saved", 'Сохранённые поиски'))
+
+
 def default_quick_access():
-    return [p for _k, _l, p, _i in xdg_dirs()] + [trash_files_dir()]
+    return list(QA_SPECIAL) + [p for _k, _l, p, _i in xdg_dirs()] + [trash_files_dir()]
+
+
+def quick_access_entry(key):
+    """(название, значок, расположение, вид) пункта быстрого доступа — для панели и окна настройки."""
+    from .utils import special_folder_icon, trash_icon_name
+    acc = theme.accent
+    if key == QA_COMPUTER:
+        return tr('Этот компьютер'), icons.svg_icon("computer", acc), COMPUTER_LOCATION, "place"
+    if key in (QA_RECENT, QA_STAR):
+        tid = tags.RECENT if key == QA_RECENT else tags.STAR
+        return tags.TAG_BY_ID[tid][1], icons.svg_icon("clock" if key == QA_RECENT else "star", acc), None, "tag"
+    if os.path.normpath(key) == os.path.normpath(trash_files_dir()):
+        return (tr('Корзина'), icons.theme_icon(trash_icon_name(), "user-trash", fallback=icons.svg_icon("trash", acc)),
+                trash_files_dir(), "trash")
+    symbols = {"user-home": "home", "user-desktop": "desktop", "folder-documents": "doc",
+               "folder-download": "download", "folder-pictures": "image", "folder-music": "music",
+               "folder-videos": "video"}
+    sym = symbols.get(special_folder_icon(key) or "", "server" if "/gvfs/" in key else "folder")
+    return display_name(key), icons.svg_icon(sym, acc), key, "bookmark"
 
 
 class Sidebar(QFrame):
@@ -468,9 +495,17 @@ class Sidebar(QFrame):
         fc_store().changed.connect(self.rebuild)
         self.rebuild()
 
+    hidden_sections = set()
+    _cur_tag = None
+
     def _section(self, title):
         it = QTreeWidgetItem([title])
         it.setData(0, KIND_ROLE, "section")
+        for key, t in SIDEBAR_SECTIONS:
+            if tr(t) == title:
+                it.setData(0, QA_ROLE, key)
+        if title == tr('Быстрый доступ'):
+            it.setData(0, QA_ROLE, "quick")
         it.setFlags(Qt.NoItemFlags)
         self.tree.addTopLevelItem(it)
         return it
@@ -489,36 +524,25 @@ class Sidebar(QFrame):
         self.tree.clear()
         self._section(tr('Быстрый доступ'))
         # значки как в боковой панели Finder (macOS): тонкие символы в цвет акцента
-        acc = theme.accent
-        self._item(tr('Этот компьютер'), icons.svg_icon("computer", acc), COMPUTER_LOCATION)
-        for tid, sym in ((tags.RECENT, "clock"), (tags.STAR, "star")):
-            it = self._item(tags.TAG_BY_ID[tid][1], icons.svg_icon(sym, acc), None, kind="tag")
-            it.setData(0, LOC_ROLE + 10, tid)
-        from .utils import special_folder_icon
-        symbols = {"user-home": "home", "user-desktop": "desktop", "folder-documents": "doc",
-                   "folder-download": "download", "folder-pictures": "image", "folder-music": "music",
-                   "folder-videos": "video"}
-        # быстрый доступ: пользователь сам добавляет, убирает и упорядочивает папки
-        for p in self.bookmarks:
-            if os.path.normpath(p) == os.path.normpath(trash_files_dir()):
-                # корзина — значком из темы пользователя (полная/пустая), как в системе
-                from .utils import trash_icon_name
-                self._item(tr('Корзина'), icons.theme_icon(trash_icon_name(), "user-trash",
-                                                           fallback=icons.svg_icon("trash", acc)),
-                           trash_files_dir(), kind="trash")
-                continue
-            sym = symbols.get(special_folder_icon(p) or "", "server" if "/gvfs/" in p else "folder")
-            # значки боковой панели всегда в акцентном цвете — цвет папок на них не влияет
-            self._item(display_name(p), icons.svg_icon(sym, acc), p, kind="bookmark")
-        self._section(tr('Диски'))
+        for key in self.bookmarks:
+            title, icon, loc, kind = quick_access_entry(key)
+            it = self._item(title, icon, loc, kind=kind)
+            it.setData(0, QA_ROLE, key)
+            if key in (QA_RECENT, QA_STAR):
+                it.setData(0, LOC_ROLE + 10, tags.RECENT if key == QA_RECENT else tags.STAR)
+        hidden = self.hidden_sections
         self._drive_sig = None
         self._drive_items = []
-        self._add_drives()
-        self._add_phones()
-        self._add_network()
+        if "drives" not in hidden:
+            self._section(tr('Диски'))
+            self._add_drives()
+        if "phones" not in hidden:
+            self._add_phones()
+        if "network" not in hidden:
+            self._add_network()
         from . import vaults
         vl = vaults.load()
-        if vl or vaults.available():
+        if "vaults" not in hidden and (vl or vaults.available()):
             self._section(tr('Сейфы'))
             for v in vl:
                 opened = vaults.is_open(v)
@@ -532,8 +556,9 @@ class Sidebar(QFrame):
                     it.setForeground(0, QColor(theme.c["muted"]))
             if vaults.available():
                 self._item(tr('Новый сейф…'), icons.svg_icon("plus"), None, kind="vault-add")
-        self._section(tr('Метки'))
-        for tid, label, color in tags.TAG_COLORS:
+        for tid, label, color in (() if "tags" in hidden else tags.TAG_COLORS):
+            if tid == tags.TAG_COLORS[0][0]:
+                self._section(tr('Метки'))
             pm = QPixmap(20, 20)
             pm.fill(Qt.transparent)
             p = QPainter(pm)
@@ -544,7 +569,7 @@ class Sidebar(QFrame):
             p.end()
             it = self._item(label, QIcon(pm), None, kind="tag")
             it.setData(0, LOC_ROLE + 10, tid)
-        if self.saved_searches:
+        if self.saved_searches and "saved" not in hidden:
             self._section(tr('Сохранённые поиски'))
             for spec in self.saved_searches:
                 it = self._item(spec.get("name") or tr('Поиск'), icons.svg_icon("search", theme.accent), None,
@@ -552,6 +577,8 @@ class Sidebar(QFrame):
                 it.setData(0, LOC_ROLE + 12, spec)
         if cur:
             self.select_location(cur)
+        elif self._cur_tag:
+            self.select_location(None, tag=self._cur_tag)
 
     def _signature(self, vols, parts):
         return ([(v["root"], v["free"] // (1 << 24)) for v in vols], [p["path"] for p in parts])
@@ -675,6 +702,8 @@ class Sidebar(QFrame):
 
     def refresh_drives(self):
         self.update_trash_icon()
+        if "drives" in self.hidden_sections:
+            return
         from .pages import unmounted_partitions
         sig = self._signature(real_volumes(), unmounted_partitions())
         if sig != self._drive_sig:
@@ -685,17 +714,25 @@ class Sidebar(QFrame):
             self._drive_items = []
             self._add_drives()
 
-    def select_location(self, loc):
+    def select_location(self, loc, tag=None):
+        """Подсветить пункт текущего места: папку, «Недавние», «Избранное» или метку."""
+        self._cur_tag = tag
         self.tree.blockSignals(True)
         self.tree.clearSelection()
         best = None
         for i in range(self.tree.topLevelItemCount()):
             it = self.tree.topLevelItem(i)
-            if it.data(0, LOC_ROLE) == loc:
+            if tag:
+                if it.data(0, KIND_ROLE) == "tag" and it.data(0, LOC_ROLE + 10) == tag:
+                    best = it
+                    break
+            elif loc and it.data(0, LOC_ROLE) == loc:
                 best = it
                 break
         if best:
             self.tree.setCurrentItem(best)
+        else:
+            self.tree.setCurrentItem(None)
         self.tree.blockSignals(False)
 
     def _clicked(self, it, _col):
@@ -790,6 +827,14 @@ class Sidebar(QFrame):
         kind = it.data(0, KIND_ROLE)
         loc = it.data(0, LOC_ROLE)
         m = Menu(self)
+        if kind == "section":
+            key = it.data(0, QA_ROLE)
+            if key and key != "quick":
+                m.addAction(icons.svg_icon("close"), tr('Скрыть раздел «{0}»').format(it.text(0)),
+                            lambda: self._hide_section(key))
+            m.addAction(icons.svg_icon("settings"), tr('Настроить боковую панель…'), self._configure)
+            m.exec(self.tree.viewport().mapToGlobal(pos))
+            return
         if self.dual and kind not in ("net-add", "tag", "saved", "vault", "vault-add", "phone") and (loc or kind in ("net", "unmounted", "nethost", "gvfs")):
             # в режиме двух панелей можно сразу выбрать, где открыть: например, Яндекс слева, MEGA справа
             m.addAction(icons.svg_icon("dual"), tr('Открыть в левой панели'), lambda: self._open_in_pane(it, 0))
@@ -853,16 +898,17 @@ class Sidebar(QFrame):
         if loc:
             m.addAction(icons.svg_icon("open"), tr('Открыть'), lambda: self.locationActivated.emit(loc))
             m.addAction(icons.svg_icon("plus"), tr('Открыть в новой вкладке'), lambda: self.newTabRequested.emit(loc))
-        if loc in self.bookmarks:
+        qa = it.data(0, QA_ROLE)
+        if qa in self.bookmarks:
             m.addSeparator()
-            m.addAction(icons.svg_icon("close"), tr('Убрать из быстрого доступа'), lambda: self.remove_bookmark(loc))
-            idx = self.bookmarks.index(loc)
+            m.addAction(icons.svg_icon("close"), tr('Убрать из быстрого доступа'), lambda: self.remove_bookmark(qa))
+            idx = self.bookmarks.index(qa)
             if idx > 0:
                 m.addAction(tr('Переместить выше'), lambda: self._move_bm(idx, -1))
             if idx < len(self.bookmarks) - 1:
                 m.addAction(tr('Переместить ниже'), lambda: self._move_bm(idx, 1))
-        if kind in ("bookmark", "trash") or loc == COMPUTER_LOCATION:
-            m.addAction(icons.svg_icon("restore"), tr('Восстановить стандартный набор'), self.reset_quick_access)
+            m.addSeparator()
+            m.addAction(icons.svg_icon("settings"), tr('Настроить быстрый доступ…'), self._configure)
         if it.data(0, EJECT_ROLE):
             m.addSeparator()
             dev = it.data(0, DEV_ROLE) or ""
@@ -878,6 +924,16 @@ class Sidebar(QFrame):
             m.addAction(icons.svg_icon("trash"), tr('Очистить корзину'), lambda: self.window().empty_trash())
         if not m.isEmpty():
             m.exec(self.tree.viewport().mapToGlobal(pos))
+
+    def _configure(self):
+        win = self.window()
+        if hasattr(win, "open_settings"):
+            win.open_settings(page="sidebar")
+
+    def _hide_section(self, key):
+        win = self.window()
+        if hasattr(win, "set_sidebar_sections"):
+            win.set_sidebar_sections(set(self.hidden_sections) | {key})
 
     def _move_bm(self, idx, d):
         b = self.bookmarks

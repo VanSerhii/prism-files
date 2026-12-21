@@ -186,10 +186,16 @@ class MainWindow(QMainWindow):
         self.split.setHandleWidth(1)
         root.addWidget(self.split, 1)
 
+        from .widgets import default_quick_access, QA_SPECIAL
         if "quick_access" not in self.cfg:  # первый запуск/старые настройки: стандартный набор + закладки
-            from .widgets import default_quick_access
             qa = default_quick_access()
             self.cfg["quick_access"] = qa + [b for b in self.cfg.get("bookmarks", []) if b not in qa]
+        elif not self.cfg.get("qa_v2"):
+            # до 1.3.1 «Этот компьютер», «Недавние» и «Избранное» были закреплены намертво — теперь это обычные пункты
+            self.cfg["quick_access"] = [k for k in QA_SPECIAL if k not in self.cfg["quick_access"]] + \
+                list(self.cfg["quick_access"])
+        self.cfg["qa_v2"] = True
+        Sidebar.hidden_sections = set(self.cfg.get("sidebar_hidden", []))
         self.sidebar = Sidebar(self.cfg["quick_access"])
         self.sidebar.setMinimumWidth(180)
         self.sidebar.locationActivated.connect(lambda loc: self.navigate(loc))
@@ -325,6 +331,19 @@ class MainWindow(QMainWindow):
     def settings_dict(self):
         return self.cfg
 
+    def set_quick_access(self, keys):
+        self.sidebar.bookmarks = list(keys)
+        self.sidebar.rebuild()
+        self._bookmarks_changed(keys)
+
+    def set_sidebar_sections(self, hidden):
+        """Скрыть или показать разделы боковой панели во всех окнах."""
+        self.cfg["sidebar_hidden"] = sorted(hidden)
+        self.save_cfg()
+        Sidebar.hidden_sections = set(hidden)
+        for w in MainWindow.windows:
+            w.sidebar.rebuild()
+
     def _bookmarks_changed(self, bms):
         self.cfg["quick_access"] = list(bms)
         self.save_cfg()
@@ -421,7 +440,7 @@ class MainWindow(QMainWindow):
         self.ops_btn.setFixedHeight(34)
         self.ops_btn.clicked.connect(self.show_operations)
         lay.addSpacing(6)
-        self.back_btn = self._tb("back", tr('Назад (Alt+←)'), lambda: self._page_call("go_back"))
+        self.back_btn = self._tb("back", tr('Назад (Alt+←)'), self.go_back)
         self.fwd_btn = self._tb("forward", tr('Вперёд (Alt+→)'), lambda: self._page_call("go_forward"))
         self.up_btn = self._tb("up", tr('Вверх (Alt+↑)'), lambda: self._page_call("go_up"))
         self.refresh_btn = self._tb("refresh", tr('Обновить (F5)'), lambda: self._page_call("refresh"))
@@ -709,7 +728,7 @@ class MainWindow(QMainWindow):
         A("Ctrl+Shift+T", self.reopen_tab)
         A("Ctrl+Tab", lambda: self._cycle_tab(1))
         A("Ctrl+Shift+Tab", lambda: self._cycle_tab(-1))
-        A(["Alt+Left", "Back"], lambda: self._page_call("go_back"))
+        A(["Alt+Left", "Back"], self.go_back)
         A(["Alt+Right", "Forward"], lambda: self._page_call("go_forward"))
         A("Alt+Up", lambda: self._page_call("go_up"))
         A(["F5", "Ctrl+R"], lambda: self._page_call("refresh"))
@@ -847,7 +866,7 @@ class MainWindow(QMainWindow):
             self.term_panel.follow(loc)
         is_folder = getattr(page, "kind", "") == "folder"
         self.crumbs.set_location(loc if is_folder else loc)
-        self.back_btn.setEnabled(is_folder and bool(page.back_stack))
+        self.back_btn.setEnabled(bool(page.back_stack) if is_folder else getattr(page, "prev_page", None) is not None)
         self.fwd_btn.setEnabled(is_folder and bool(page.fwd_stack))
         self.up_btn.setEnabled(is_folder and not is_special(loc))
         self.new_folder_btn.setEnabled(is_folder and not is_special(loc))
@@ -855,7 +874,7 @@ class MainWindow(QMainWindow):
         self.search.setText(page.proxy.raw_text if is_folder else "")
         self.search.blockSignals(False)
         self.view_btns[self.cfg["view_mode"]].setChecked(True)
-        self.sidebar.select_location(loc)
+        self.sidebar.select_location(loc if is_folder else None, tag=getattr(page, "tag", None))
         title = page.title()
         self.setWindowTitle(title)  # Qt сам добавит « — Prism Files»
         self.disk_status.update_for(loc)
@@ -925,8 +944,21 @@ class MainWindow(QMainWindow):
             return
         page = self.folder_page()
         if page is None:
-            self.active_pane.add_tab(loc)
-            return
+            cur = self.page()
+            if getattr(cur, "tag", None):
+                # из «Недавних», «Избранного» или метки — в той же вкладке, с историей прежней папки
+                prev = getattr(cur, "prev_page", None)
+                if prev is not None:
+                    self.active_pane.swap_current(prev)
+                    page = prev
+                else:
+                    page = self.active_pane.swap_current(
+                        FolderPage(loc, self.settings_dict(), self.active_pane))
+                    page.focus_view()
+                    return
+            else:
+                self.active_pane.add_tab(loc)
+                return
         if not page.navigate(loc):
             if not is_special(loc) and not os.path.exists(os.path.expanduser(loc)):
                 self.toast(tr('Путь не найден: {0}').format(loc))
@@ -1095,14 +1127,25 @@ class MainWindow(QMainWindow):
         page.focus_view()
 
     def open_tag(self, tid):
-        for pane in self.panes:
-            for i, p in enumerate(pane.page_list):
-                if getattr(p, "tag", None) == tid:
-                    pane.tabbar.setCurrentIndex(i)
-                    p.refresh()
-                    self.set_active_pane(pane)
-                    return
-        self.active_pane.add_page(ResultsPage(os.path.expanduser("~"), "", tag=tid))
+        cur = self.page()
+        if getattr(cur, "tag", None) == tid:
+            cur.refresh()
+            return
+        page = ResultsPage(os.path.expanduser("~"), "", tag=tid)
+        if getattr(cur, "kind", "") == "folder" or getattr(cur, "tag", None):
+            self.active_pane.swap_current(page)   # как в Nautilus: в той же вкладке, «Назад» вернёт папку
+        else:
+            self.active_pane.add_page(page)
+        page.focus_view()
+
+    def go_back(self):
+        page = self.page()
+        prev = getattr(page, "prev_page", None)
+        if getattr(page, "kind", "") != "folder" and prev is not None:
+            self.active_pane.swap_current(prev)
+            prev.focus_view()
+            return
+        self._page_call("go_back")
 
     def open_analyzer(self, path):
         if not path or is_special(path):
@@ -1123,6 +1166,9 @@ class MainWindow(QMainWindow):
             if len(dirs) == 1 and not files and page is not None and getattr(page, "kind", "") == "folder":
                 page.navigate(dirs[0])
                 page.focus_view()
+            elif len(dirs) == 1 and not files and page is not None and getattr(page, "tag", None) \
+                    and page is self.page():
+                self.navigate(dirs[0])   # папка из «Избранного» открывается в той же вкладке
             else:
                 for d in dirs:
                     self.active_pane.add_tab(d, activate=d is dirs[-1])
@@ -2055,12 +2101,16 @@ class MainWindow(QMainWindow):
     def toast(self, text):
         self.toast_w.show_text(text)
 
-    def open_settings(self):
-        dlg = SettingsDialog(self.cfg, self, live_preview=self._preview_settings)
+    def open_settings(self, page=None):
+        dlg = SettingsDialog(self.cfg, self, live_preview=self._preview_settings, start_page=page)
         if dlg.exec():
             old = dict(self.cfg)
             self.cfg.update(dlg.values())
             self.save_cfg()
+            if old.get("quick_access") != self.cfg.get("quick_access"):
+                self.set_quick_access(self.cfg["quick_access"])
+            if sorted(old.get("sidebar_hidden", [])) != sorted(self.cfg.get("sidebar_hidden", [])):
+                self.set_sidebar_sections(set(self.cfg["sidebar_hidden"]))
             self.apply_theme()
             from . import foldercolors
             foldercolors.store().set_global(self.cfg.get("folder_color", ""))
