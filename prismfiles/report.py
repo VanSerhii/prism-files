@@ -150,7 +150,7 @@ def _log_errors(path, max_lines=120):
         starts_tb = ln.startswith("Traceback") or ln.startswith("Timeout (") or ln.startswith("Thread 0x")
         if starts_tb:
             in_tb = True
-        if in_tb or starts_tb or ln.startswith("--- start") or ln.startswith("Qt:") or "Error" in ln or "error" in ln:
+        if in_tb or starts_tb or ln.startswith(("--- start", "Qt:", "startup:", "slow:")) or "Error" in ln or "error" in ln:
             keep.append(ln)
         if in_tb and not (ln.startswith(" ") or starts_tb or ln.startswith("Thread") or ln.startswith("  ")):
             in_tb = False

@@ -1029,6 +1029,28 @@ class FileOps(QObject):
                 os.rename(new, old)
                 tags.store().moved(new, old)
             return tr('Переименование отменено')
+        if kind == "rename_batch":
+            # обратно в два шага: имена могли меняться местами
+            tmp, n = [], 0
+            for old, new in data:
+                if os.path.exists(new):
+                    t = new + ".__undo_tmp__"
+                    try:
+                        os.rename(new, t)
+                        tmp.append((t, new, old))
+                    except OSError:
+                        pass
+            for t, new, old in tmp:
+                try:
+                    if os.path.exists(old):
+                        os.rename(t, new)       # место занято — оставляем как было
+                        continue
+                    os.rename(t, old)
+                    tags.store().moved(new, old)
+                    n += 1
+                except OSError:
+                    pass
+            return tr('Отменено переименование: {0}').format(n)
         if kind == "move":
             by_dir = {}
             for src, dst in data:

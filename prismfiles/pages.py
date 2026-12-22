@@ -134,10 +134,18 @@ class DriveCard(Card):
                 ej.setToolTip(tr('Отключить'))
                 ej.clicked.connect(lambda: self.unmountRequested.emit(vol["root"], vol["device"], vol["removable"]))
                 top.addWidget(ej)
+            from .diskimages import READONLY_FS
+            ro = (vol.get("fs") or "").lower() in READONLY_FS
+            if ro:
+                pct.hide()                # образ/диск только для чтения: «100 % занято» — это норма
             bar = UsageBar(frac, 10)
+            bar.setVisible(not ro)
             col.addWidget(bar)
-            low = vol["total"] > 0 and (frac >= 0.9 or vol["free"] < min(5 << 30, vol["total"] * 0.15))
-            if low:
+            low = not ro and vol["total"] > 0 and (frac >= 0.9 or vol["free"] < min(5 << 30, vol["total"] * 0.15))
+            if ro:
+                info = QLabel(tr('Только чтение · {0}').format(human_size(vol['total'])))
+                info.setObjectName("Muted")
+            elif low:
                 info = QLabel("⚠ " + tr('Мало места: свободно {0} из {1}').format(human_size(vol['free']),
                                                                                 human_size(vol['total'])))
                 info.setStyleSheet("color: #e01b24; font-weight: 500;")
@@ -151,10 +159,11 @@ class DriveCard(Card):
         else:
             ic.setPixmap(drive_pixmap(part.get("kind", "hdd"), 68, part["fstype"], theme.accent, faded=True))
             name.setText(self.fontMetrics().elidedText(part["name"], Qt.ElideRight, 150))
-            info = QLabel(tr('Не подключён · {0} · {1}').format(part['size_text'], part['fstype']))
+            from .diskimages import fs_label
+            info = QLabel(tr('Не подключён · {0} · {1}').format(part['size_text'], fs_label(part['fstype'])))
             info.setObjectName("Muted")
             col.addWidget(info)
-            btn = QPushButton(tr('Подключить'))
+            btn = QPushButton("🔒 " + tr('Открыть паролем') if part.get("encrypted") else tr('Подключить'))
             btn.setObjectName("Primary")
             btn.setCursor(Qt.PointingHandCursor)
             btn.clicked.connect(lambda: self.mountRequested.emit(part["path"]))
@@ -180,6 +189,10 @@ class DriveCard(Card):
             if vol.get("removable"):
                 m.addAction(icons.svg_icon("usb"), tr('Безопасно извлечь'),
                             lambda: self.unmountRequested.emit(vol["root"], vol["device"], True))
+        if vol.get("removable") and vol.get("device"):
+            from . import usbwriter
+            m.addSeparator()
+            usbwriter.stick_menu(m, vol["device"], self)
         m.exec(e.globalPos())
 
 
@@ -377,7 +390,7 @@ def unmounted_partitions():
     except Exception:
         return []
     res = []
-    skip_fs = {"swap", "LVM2_member", "crypto_LUKS", "linux_raid_member", "zfs_member", "BitLocker"}
+    skip_fs = {"swap", "LVM2_member", "linux_raid_member", "zfs_member"}
 
     def truthy(v):
         return v in (True, 1, "1", "true")
@@ -403,8 +416,12 @@ def unmounted_partitions():
                         nm = "{0} {1}".format(drive_kind_name(kind), human_size(size))
                     else:
                         nm = tr('Том {0}').format(human_size(size))
+                    enc = fs in ("crypto_LUKS", "BitLocker")
+                    if enc and not label:
+                        nm = tr('Зашифрованный том {0}').format(human_size(size))
                     res.append({"path": n["name"], "label": label, "size": size, "kind": kind,
-                                "size_text": human_size(size), "fstype": fs, "removable": rem, "name": nm})
+                                "size_text": human_size(size), "fstype": fs, "removable": rem, "name": nm,
+                                "encrypted": enc})
             walk(n.get("children") or [], rem)
     walk(data.get("blockdevices", []))
     return res
@@ -550,6 +567,8 @@ class Unmounter(QObject):
         err = bytes(self.proc.readAllStandardError()).decode(errors="ignore").strip()
         still = _mountpoint_of(self.device) if self.device.startswith("/dev/") else os.path.ismount(self.root)
         if self.proc.exitCode() == 0 and not still:
+            from . import diskimages
+            diskimages.after_unmount(self.device)    # образ — отсоединить, зашифрованный раздел — запереть
             if self.power_off and self.device.startswith("/dev/"):
                 try:
                     parent = subprocess.run(["lsblk", "-ndo", "PKNAME", self.device], capture_output=True,
@@ -570,9 +589,10 @@ class Unmounter(QObject):
 
 def start_mount(parent, device, on_mounted, on_error=None):
     m = Mounter(device, parent)
-    m.mounted.connect(lambda path, _note: on_mounted(path))
+    from .qtutil import on_ui
+    on_ui(m.mounted, lambda path, _note: on_mounted(path), parent)
     if on_error:
-        m.failed.connect(lambda err, _kind: on_error(err))
+        on_ui(m.failed, lambda err, _kind: on_error(err), parent)
     m.start()
     return m
 

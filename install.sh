@@ -22,9 +22,25 @@ ICON_DIR="$HOME/.local/share/icons/hicolor/scalable/apps"
 say() { printf "\033[1;34m==>\033[0m %s\n" "$*"; }
 warn() { printf "\033[1;33m!!\033[0m %s\n" "$*"; }
 
-PKGS="python3 python3-venv python3-pip libxcb-cursor0 xdg-utils poppler-utils ffmpegthumbnailer ffmpeg imagemagick 7zip gocryptfs ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient gvfs-backends gvfs-fuse wsdd"
+PKGS="python3 python3-venv python3-pip libxcb-cursor0 xdg-utils poppler-utils ffmpegthumbnailer ffmpeg imagemagick 7zip gocryptfs bluez-obexd dosfstools rsync wimtools ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient gvfs-backends gvfs-fuse wsdd"
+OPT_PKGS="poppler-utils ffmpegthumbnailer ffmpeg libnotify-bin imagemagick 7zip libarchive-tools gocryptfs bluez-obexd dosfstools rsync wimtools grub-pc-bin grub-efi-amd64-bin dmg2img ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient gvfs-backends gvfs-fuse wsdd libsecret-tools"
 if [ "$UPDATE" = 1 ]; then
-    say "Обновление: системные пакеты не трогаю."
+    # обновление из программы: терминала нет, поэтому недостающие пакеты новой версии ставим через
+    # pkexec — система покажет обычное окно пароля. Если пароль не ввести, обновление всё равно пройдёт.
+    MISSING=""
+    if command -v dpkg >/dev/null 2>&1; then
+        for pkg in $OPT_PKGS; do
+            dpkg -s "$pkg" >/dev/null 2>&1 || MISSING="$MISSING $pkg"
+        done
+    fi
+    if [ -n "$MISSING" ] && command -v pkexec >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then
+        say "Новые дополнительные пакеты:$MISSING"
+        pkexec env DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+            -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold $MISSING >/dev/null 2>&1 || \
+            warn "Пакеты не установлены (пароль не введён или пакетов нет в репозитории) — программа их предложит позже."
+    else
+        say "Обновление: новых системных пакетов не нужно."
+    fi
 elif command -v apt-get >/dev/null 2>&1; then
     say "Системные пакеты (нужен пароль sudo)…"
     sudo apt-get update -qq || warn "apt-get update завершился с ошибкой — продолжаю"
@@ -33,8 +49,7 @@ elif command -v apt-get >/dev/null 2>&1; then
         python3 python3-venv python3-pip libxcb-cursor0 xdg-utils || \
         warn "Не удалось установить обязательные пакеты: python3-venv и libxcb-cursor0."
     # дополнительные: ставим по одному, чтобы отсутствие одного не мешало остальным
-    for pkg in poppler-utils ffmpegthumbnailer ffmpeg libnotify-bin imagemagick 7zip libarchive-tools gocryptfs ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient \
-               gvfs-backends gvfs-fuse wsdd libsecret-tools; do
+    for pkg in $OPT_PKGS; do
         if dpkg -s "$pkg" >/dev/null 2>&1; then
             continue
         fi

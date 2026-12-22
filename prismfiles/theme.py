@@ -239,7 +239,13 @@ class Theme:
         _name, self.c, self.dark, _acc = THEMES[key]
         c = self.c
         app = QApplication.instance()
-        app.setStyle("Fusion")
+        # каждая смена стиля, палитры и таблицы стилей заново оформляет ВСЕ элементы окна —
+        # поэтому стиль ставим один раз, а на время смены темы окна не перерисовываются
+        if app.style() is None or app.style().name().lower() != "fusion":
+            app.setStyle("Fusion")
+        frozen = [w for w in app.topLevelWidgets() if w.isVisible() and w.updatesEnabled()]
+        for w in frozen:
+            w.setUpdatesEnabled(False)
         pal = QPalette()
         acc = QColor(self.accent)
         pal.setColor(QPalette.Window, QColor(c["window"]))
@@ -274,12 +280,18 @@ class Theme:
         # светлые/тёмные рамки окон и диалогов (Qt 6.8+: оформление окон в Wayland следует этой схеме)
         try:
             hints = app.styleHints()
-            if hasattr(hints, "setColorScheme"):
-                hints.setColorScheme(Qt.ColorScheme.Dark if self.dark else Qt.ColorScheme.Light)
+            want = Qt.ColorScheme.Dark if self.dark else Qt.ColorScheme.Light
+            if hasattr(hints, "setColorScheme") and hints.colorScheme() != want:
+                hints.setColorScheme(want)
         except Exception:
             pass
         icons.set_icon_color(c["text"])
-        app.setStyleSheet(self.stylesheet())
+        try:
+            app.setStyleSheet(self.stylesheet())
+        finally:
+            for w in frozen:
+                w.setUpdatesEnabled(True)
+                w.update()
 
     def sel_bg(self, alpha):
         a = QColor(self.accent)

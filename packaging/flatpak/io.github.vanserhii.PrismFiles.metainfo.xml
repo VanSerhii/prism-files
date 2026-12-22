@@ -41,6 +41,7 @@
   <supports><control>pointing</control><control>keyboard</control></supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.5.0" date="2026-12-22"><description><p>Write ISO, IMG and DMG images to USB drives (Windows with UEFI and BIOS boot, Linux, macOS) with image recognition, Windows 10/11 setup options, a trial run in a virtual machine, live speed chart and log. Checksums, phone photo import, Bluetooth sending, trash page, disk images and encrypted partitions. Faster start and theme switching.</p></description></release>
     <release version="1.4.1" date="2026-12-21"><description><p>Fixes: theme cards in settings, radio buttons in the dark theme, file icons without an icon theme, terminal on systems without the selected locale.</p></description></release>
     <release version="1.4.0" date="2026-12-21"><description><p>Tab sessions, batch photo processing, file notes, custom keyboard shortcuts, paste clipboard images into folders.</p></description></release>
     <release version="1.3.1" date="2026-12-21"><description><p>Sidebar settings: choose, order and hide quick access items and sections. Recent and Favorites open in the same tab.</p></description></release>

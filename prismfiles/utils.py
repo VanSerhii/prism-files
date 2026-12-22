@@ -672,11 +672,25 @@ def drop_hint_hide():
 
 def volume_for(path):
     """Место на диске. Для сетевых/облачных путей вызывать только в фоне (см. run_async)."""
+    if is_slow_path(path):
+        # облако/NAS: только os.statvfs. QStorageInfo на таком диске может думать десятки секунд
+        # и при этом держит блокировку Python (GIL) — тогда замирает всё окно, даже если вызов в фоне
+        try:
+            st = os.statvfs(path)
+        except OSError:
+            return None
+        root, fs = mount_of(path)
+        return {"root": root, "total": st.f_blocks * st.f_frsize, "free": st.f_bavail * st.f_frsize,
+                "name": os.path.basename(root.rstrip("/")) or root, "fs": fs}
     v = QStorageInfo(path)
     if not v.isValid():
         return None
+    try:
+        fs = bytes(v.fileSystemType()).decode("utf-8", "replace")
+    except Exception:  # noqa: BLE001
+        fs = ""
     return {"root": v.rootPath(), "total": v.bytesTotal(), "free": v.bytesAvailable(),
-            "name": v.displayName()}
+            "name": v.displayName(), "fs": fs}
 
 
 def mime_for(path):

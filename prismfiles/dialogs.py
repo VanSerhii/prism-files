@@ -49,6 +49,12 @@ class PropertiesDialog(CsdDialog):
         g.addWidget(icon, 0, 0)
         if single:
             self.name_edit = QLineEdit(os.path.basename(p))
+            self.read_only = not os.access(os.path.dirname(p.rstrip("/")) or "/", os.W_OK)
+            if self.read_only:
+                # образ, CD, папка без права записи: имя показываем, но поменять его нельзя
+                self.name_edit.setReadOnly(True)
+                self.name_edit.setFrame(False)
+                self.name_edit.setToolTip(tr('Только чтение'))
             g.addWidget(self.name_edit, 0, 1)
         else:
             g.addWidget(QLabel(f"<span style='font-weight:500'>{items_text(len(paths))}</span>"), 0, 1)
@@ -72,6 +78,12 @@ class PropertiesDialog(CsdDialog):
         add(tr('Расположение:'), os.path.dirname(p))
         self.size_lbl = add(tr('Размер:'), tr('Подсчёт…'))
         self.cnt_lbl = add(tr('Содержит:'), "…")
+        if single and not os.path.isdir(p):
+            # у одного файла строка «файлов: 1, папок: 0» ничего не говорит — прячем
+            self.cnt_lbl.hide()
+            it = g.itemAtPosition(row[0] - 1, 0)
+            if it is not None and it.widget() is not None:
+                it.widget().hide()
         if single:
             st = os.lstat(p)
             add(tr('Изменён:'), time.strftime("%d.%m.%Y %H:%M:%S", time.localtime(st.st_mtime)))
@@ -108,7 +120,8 @@ class PropertiesDialog(CsdDialog):
                     bit = getattr(stat, f"S_I{kind}{who}")
                     cb = QCheckBox()
                     cb.setChecked(bool(st.st_mode & bit))
-                    cb.setEnabled(st.st_uid == os.getuid())
+                    cb.setEnabled(st.st_uid == os.getuid() and not getattr(self, "read_only", False)
+                                  and os.access(p, os.W_OK))
                     pg.addWidget(cb, 3 + r, 1 + c)
                     self.perm_boxes[bit] = cb
             pg.setRowStretch(7, 1)
@@ -118,12 +131,18 @@ class PropertiesDialog(CsdDialog):
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.button(QDialogButtonBox.Ok).setText(tr('Применить'))
         bb.button(QDialogButtonBox.Cancel).setText(tr('Закрыть'))
+        if getattr(self, "read_only", False):
+            # только чтение: менять нечего (метки ставятся сразу щелчком) — остаётся одна «Закрыть»
+            bb.button(QDialogButtonBox.Ok).hide()
+            bb.button(QDialogButtonBox.Cancel).setDefault(True)
         bb.accepted.connect(self._apply)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
 
     def _size(self, _k, total, files, dirs, done):
-        self.size_lbl.setText(tr('{0} ({1:,} байт)').format(human_size(total), total).replace(",", " ") + ("" if done else "…"))
+        # разделитель тысяч — только в числе байт; иначе «99,5 КБ» превращалось в «99 5 КБ»
+        self.size_lbl.setText(tr('{0} ({1:,} байт)').format(human_size(total), total)
+                              .replace(f"{total:,}", f"{total:,}".replace(",", " ")) + ("" if done else "…"))
         self.cnt_lbl.setText(tr('файлов: {0}, папок: {1}').format(files, dirs))
 
     def _apply(self):
@@ -136,7 +155,7 @@ class PropertiesDialog(CsdDialog):
                         mode |= bit
                 if mode != self.orig_mode:
                     os.chmod(p, stat.S_IMODE(mode))
-            if self.name_edit is not None:
+            if self.name_edit is not None and not getattr(self, "read_only", False):
                 new = self.name_edit.text().strip()
                 if new and new != os.path.basename(p):
                     if "/" in new:
@@ -227,7 +246,7 @@ class BatchRenameDialog(CsdDialog):
         super().__init__(parent)
         self.paths = sorted(paths, key=lambda s: os.path.basename(s).lower())
         self.setWindowTitle(tr('Переименовать {0}').format(items_text(len(paths))))
-        self.resize(620, 480)
+        self.resize(780, 560)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(16, 16, 16, 12)
         self.mode = QComboBox()
@@ -267,14 +286,28 @@ class BatchRenameDialog(CsdDialog):
         grid.addWidget(self.lo, 3, 0)
         grid.addWidget(self.order, 3, 1)
         lay.addLayout(grid)
+        opts = QHBoxLayout()
         self.keep_ext = QCheckBox(tr('Не менять расширение'))
         self.keep_ext.setChecked(True)
-        lay.addWidget(self.keep_ext)
+        opts.addWidget(self.keep_ext)
+        self.auto_num = QCheckBox(tr('Совпадения — добавлять номер (2), (3)…'))
+        self.auto_num.setToolTip(tr('Если два файла получают одинаковое имя или такое имя уже есть в папке'))
+        opts.addWidget(self.auto_num)
+        self.only_changed = QCheckBox(tr('Только изменяемые'))
+        opts.addWidget(self.only_changed)
+        opts.addStretch()
+        lay.addLayout(opts)
         self.preview = QTreeWidget()
-        self.preview.setHeaderLabels([tr('Было'), tr('Станет')])
+        self.preview.setHeaderLabels([tr('Было'), tr('Станет'), tr('Состояние')])
         self.preview.setRootIsDecorated(False)
-        self.preview.header().setSectionResizeMode(QHeaderView.Stretch)
+        self.preview.setAlternatingRowColors(True)
+        self.preview.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.preview.header().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.preview.header().setSectionResizeMode(2, QHeaderView.ResizeToContents)
         lay.addWidget(self.preview, 1)
+        self.summary = QLabel()
+        self.summary.setObjectName("Muted")
+        lay.addWidget(self.summary)
         bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         bb.button(QDialogButtonBox.Ok).setText(tr('Переименовать'))
         bb.button(QDialogButtonBox.Cancel).setText(tr('Отмена'))
@@ -289,6 +322,8 @@ class BatchRenameDialog(CsdDialog):
         self.date_keep.toggled.connect(self._update)
         self.start.valueChanged.connect(self._update)
         self.keep_ext.toggled.connect(self._update)
+        self.auto_num.toggled.connect(self._update)
+        self.only_changed.toggled.connect(self._update)
         self.result_pairs = []
         self._update()
 
@@ -369,27 +404,63 @@ class BatchRenameDialog(CsdDialog):
         self.preview.clear()
         self.result_pairs = []
         names = set()
-        ok = True
+        moving = set(self.paths)
+        n_change = n_same = n_bad = 0
+        red, acc, muted = QColor("#e01b24"), QColor(theme.accent), QColor(theme.c["muted"])
         for i, p in enumerate(self._ordered()):
             old = os.path.basename(p)
+            d_ = os.path.dirname(p)
             self._cur_path = p
             new = self.new_name(i, old)
-            if m == 4 and new in names:      # одинаковое время съёмки — добавляем номер
+
+            def taken(nm):
+                full = os.path.join(d_, nm)
+                return nm in names or (nm != old and os.path.exists(full) and full not in moving)
+            if new and "/" not in new and taken(new) and (m == 4 or self.auto_num.isChecked()):
                 b, e = self._split(new)
                 k = 2
-                while f"{b} ({k}){e}" in names:
+                while taken(f"{b} ({k}){e}"):
                     k += 1
                 new = f"{b} ({k}){e}"
-            it = QTreeWidgetItem([old, new])
-            bad = (not new or "/" in new or new in names or
-                   (new != old and os.path.exists(os.path.join(os.path.dirname(p), new))
-                    and os.path.join(os.path.dirname(p), new) not in self.paths))
-            if bad:
-                it.setForeground(1, QBrush(QColor("#ef4444")))
-                ok = False
+            if not new:
+                state, bad = tr('пустое имя'), True
+            elif "/" in new or new in (".", ".."):
+                state, bad = tr('недопустимое имя'), True
+            elif new in names:
+                state, bad = tr('повторяется'), True
+            elif taken(new):
+                state, bad = tr('такое имя уже есть'), True
+            elif new == old:
+                state, bad = tr('без изменений'), False
+            else:
+                state, bad = tr('будет переименован'), False
             names.add(new)
+            self.result_pairs.append((p, os.path.join(d_, new)))
+            if bad:
+                n_bad += 1
+            elif new == old:
+                n_same += 1
+            else:
+                n_change += 1
+            if self.only_changed.isChecked() and not bad and new == old:
+                continue
+            it = QTreeWidgetItem([old, new, ("⚠ " if bad else "") + state])
+            it.setToolTip(0, p)
+            it.setForeground(1, QBrush(red if bad else acc if new != old else muted))
+            it.setForeground(2, QBrush(red if bad else muted))
+            if bad:
+                f = it.font(2)
+                f.setBold(True)
+                it.setFont(2, f)
             self.preview.addTopLevelItem(it)
-            self.result_pairs.append((p, os.path.join(os.path.dirname(p), new)))
+        ok = n_bad == 0 and n_change > 0
+        txt = tr('Будет переименовано: {0} · без изменений: {1}').format(n_change, n_same)
+        if n_bad:
+            txt += " · " + tr('конфликтов: {0} — исправьте или включите «добавлять номер»').format(n_bad)
+        else:
+            txt += " · " + tr('всё можно отменить одним Ctrl+Z')
+        self.summary.setText(txt)
+        self.summary.setStyleSheet("color: #e01b24;" if n_bad else "")
         self.ok.setEnabled(ok)
 
     def _apply(self):
@@ -1035,10 +1106,13 @@ class SettingsDialog(CsdDialog):
         self.gallery.setChecked(self.s.get("auto_gallery", True))
         self.anims = Switch()
         self.anims.setChecked(self.s.get("animations", True))
+        self.hover_acts = Switch()
+        self.hover_acts.setChecked(self.s.get("hover_actions", True))
         for cb, text in ((self.hidden, tr('Показывать скрытые файлы')),
                          (self.thumbs, tr('Миниатюры изображений, видео и PDF')),
                          (self.gallery, tr('Папки с фотографиями — галереей')),
                          (self.anims, tr('Плавные переходы между папками')),
+                         (self.hover_acts, tr('Кнопки «в избранное», «отправить» и «ещё» на значках при наведении')),
                          (self.restore, tr('Восстанавливать вкладки при запуске')),
                          (self.confirm, tr('Спрашивать перед перемещением в корзину')),
                          (self.updates, tr('Проверять обновления раз в день'))):
@@ -1216,6 +1290,7 @@ class SettingsDialog(CsdDialog):
             "quick_access": self.qa_editor.quick_access(),
             "sidebar_hidden": self.qa_editor.hidden_sections(),
             "shortcuts": self.keys_editor.values(),
+            "hover_actions": self.hover_acts.isChecked(),
         })
         self.s.update({
             "theme": self.theme_picker.value(),

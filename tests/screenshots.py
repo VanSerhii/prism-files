@@ -167,6 +167,27 @@ def run(mode):
         shot(w, f"{mode}-17-note-preview")
     except Exception:  # noqa: BLE001
         traceback.print_exc()
+    try:
+        from prismfiles.dialogs import BatchRenameDialog
+        files = sorted(os.path.join(photos, x) for x in os.listdir(photos))[:6]
+        dlg = BatchRenameDialog(files, w)
+        dlg.mode.setCurrentIndex(2)
+        dlg.a.setText("Отпуск ###")
+        pump(200)
+        shot(dlg, f"{mode}-18-batch-rename", (820, 600))
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    try:
+        junk = os.path.join(d, "Старый отчёт.txt")
+        with open(junk, "w") as f:
+            f.write("x")
+        from prismfiles import fileops
+        fileops.move_to_trash(junk)
+        w.open_trash()
+        pump(800)
+        shot(w, f"{mode}-19-trash")
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
     w.close()
     pump(200)
 

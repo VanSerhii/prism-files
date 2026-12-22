@@ -123,15 +123,18 @@ def _tint_pixmap(pm, color):
 def tint_icon(base, color):
     if not color or base is None or base.isNull():
         return base
-    key = (base.cacheKey(), color)
+    # ключ — имя значка темы (а не cacheKey: QIcon.fromTheme каждый раз даёт новый объект с новым
+    # ключом, и кэш никогда не срабатывал — при смене темы все папки перекрашивались заново)
+    name = base.name()
+    key = ((QIcon.themeName(), name) if name else base.cacheKey(), color)
     ic = _tint_cache.get(key)
     if ic is None:
         ic = QIcon()
-        for s in (16, 24, 32, 48, 64, 96, 128, 256):
+        for s in (16, 24, 32, 48, 64, 96, 128):      # без 256: перекраска заметно быстрее
             pm = base.pixmap(QSize(s, s))
             if not pm.isNull():
                 ic.addPixmap(_tint_pixmap(pm, color))
-        if len(_tint_cache) > 400:
+        if len(_tint_cache) > 2000:
             _tint_cache.clear()
         _tint_cache[key] = ic
     return ic

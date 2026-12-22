@@ -52,7 +52,28 @@ def _cache_path(path, mtime):
     return os.path.join(CACHE_DIR, h + ".png")
 
 
-def load_image_scaled(path, size):
+def load_image_scaled(path, size, slow=False):
+    if slow:
+        # облако/NAS: файл читает Python (на время чтения он отпускает GIL), а Qt разбирает картинку
+        # уже из памяти — иначе долгое чтение внутри Qt держит GIL и замирает всё окно
+        from PySide6.QtCore import QBuffer, QByteArray
+        try:
+            with open(path, "rb") as f:
+                data = f.read(MAX_IMAGE_BYTES + 1)
+        except OSError:
+            return QImage()
+        if len(data) > MAX_IMAGE_BYTES:
+            return QImage()
+        buf = QBuffer()
+        buf.setData(QByteArray(data))
+        buf.open(QBuffer.ReadOnly)
+        reader = QImageReader(buf)
+        reader.setAutoTransform(True)
+        s = reader.size()
+        if s.isValid() and (s.width() > size or s.height() > size):
+            s.scale(size, size, Qt.KeepAspectRatio)
+            reader.setScaledSize(s)
+        return reader.read()
     reader = QImageReader(path)
     reader.setAutoTransform(True)
     s = reader.size()
@@ -63,7 +84,7 @@ def load_image_scaled(path, size):
     return img
 
 
-def make_thumbnail(path, size=256):
+def make_thumbnail(path, size=256, slow=False):
     try:
         st = os.stat(path)
     except OSError:
@@ -72,7 +93,7 @@ def make_thumbnail(path, size=256):
     if e in IMAGE_EXT:
         if st.st_size > MAX_IMAGE_BYTES:
             return QImage()
-        return load_image_scaled(path, size)
+        return load_image_scaled(path, size, slow)
     sys_t = _system_thumb(path)
     if sys_t:
         img = QImage(sys_t)
@@ -117,7 +138,7 @@ class _Job(QRunnable):
                 big = os.path.getsize(self.path) > 25 * 1024 * 1024
             except OSError:
                 big = True
-            img = QImage() if big else make_thumbnail(self.path, self.size)
+            img = QImage() if big else make_thumbnail(self.path, self.size, slow=True)
         else:
             img = make_thumbnail(self.path, self.size)
         try:

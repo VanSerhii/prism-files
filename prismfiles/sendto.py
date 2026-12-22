@@ -154,14 +154,63 @@ def send_phone(paths, method, dev_id):
 
 # ---------- Bluetooth ----------
 def bluetooth():
+    from . import btsend
+    if btsend.available():
+        return "builtin"                # своё окно через BlueZ OBEX — надёжнее системной bluetooth-sendto
     for exe in ("bluetooth-sendto", "blueman-sendto"):
         if shutil.which(exe):
             return exe
     return None
 
 
-def send_bluetooth(paths):
-    _popen([bluetooth()] + list(paths))
+def bluetooth_state():
+    """None — всё в порядке; иначе понятная причина, почему отправить не получится."""
+    if not shutil.which("bluetoothctl"):
+        return None                                   # проверить не чем — пусть решает сама программа
+    try:
+        out = subprocess.run(["bluetoothctl", "show"], capture_output=True, text=True, timeout=4).stdout
+    except Exception:  # noqa: BLE001
+        return None
+    if not out.strip() or "No default controller" in out:
+        return tr('Bluetooth-адаптер не найден')
+    if "Powered: no" in out:
+        return tr('Bluetooth выключен — включите его в настройках системы или в верхней панели')
+    return None
+
+
+def send_bluetooth(paths, parent=None):
+    """Окно выбора устройства (gnome-bluetooth / blueman). Если программа сразу завершилась
+    с ошибкой — показываем её сообщение, а не молчим."""
+    from .utils import run_async
+    exe = bluetooth()
+    if exe == "builtin":
+        from . import btsend
+        btsend.dialog(paths, parent)
+        return
+
+    def work():
+        why = bluetooth_state()
+        if why:
+            return why
+        try:
+            p = subprocess.Popen([exe] + list(paths), start_new_session=True, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.PIPE)
+        except OSError as e:
+            return str(e)
+        try:
+            code = p.wait(timeout=4)            # окно выбора устройства держит процесс открытым
+        except subprocess.TimeoutExpired:
+            return None
+        err = (p.stderr.read() or b"").decode("utf-8", "replace").strip()
+        if code != 0:
+            return err.splitlines()[-1] if err else tr('{0} завершилась с ошибкой {1}').format(exe, code)
+        return None
+
+    def done(why):
+        if why and parent is not None:
+            from . import csd
+            csd.warning(parent, tr('Не удалось отправить по Bluetooth'), why)
+    run_async(work, done)
 
 
 def build_menu(menu, paths, icon):
@@ -181,6 +230,7 @@ def build_menu(menu, paths, icon):
                        lambda m=method, d=dev_id: send_phone(files, m, d))
         any_ = True
     if bluetooth():
-        menu.addAction(icon("network"), tr('По Bluetooth…'), lambda: send_bluetooth(files))
+        menu.addAction(icon("network"), tr('По Bluetooth…'), lambda: send_bluetooth(files, menu.parentWidget()
+                                                                                    or menu.window()))
         any_ = True
     return any_

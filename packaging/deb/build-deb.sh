@@ -124,7 +124,7 @@ Homepage: https://github.com/VanSerhii/prism-files
 Installed-Size: $SIZE
 Depends: python3 (>= 3.10), python3-venv, python3-pip, libxcb-cursor0, xdg-utils
 Recommends: poppler-utils, ffmpegthumbnailer, ffmpeg, rclone, fuse3, gvfs-backends, gvfs-fuse, smbclient,
- avahi-utils, libsecret-tools, udisks2, ntfs-3g, libnotify-bin, imagemagick, 7zip, gocryptfs,
+ avahi-utils, libsecret-tools, udisks2, ntfs-3g, libnotify-bin, imagemagick, 7zip, gocryptfs, bluez-obexd, dosfstools, rsync, wimtools, grub-pc-bin, grub-efi-amd64-bin, dmg2img,
  policykit-1 | pkexec
 Suggests: libarchive-tools, wsdd, libreoffice-core
 Description: Modern file manager for Ubuntu and Linux Mint

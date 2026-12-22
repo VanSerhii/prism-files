@@ -256,6 +256,13 @@ class MainWindow(QMainWindow):
         self._build_statusbar()
         self.toast_w = Toast(central)
         self._build_actions()
+        from .browser import ItemDelegate
+        ItemDelegate.hover_actions = bool(self.cfg.get("hover_actions", True))
+        if self.cfg.get("trash_autoclean") and len(MainWindow.windows) == 1:
+            # раз за запуск: убрать из корзины то, что лежит там дольше 30 дней
+            from .trashpage import autoclean
+            from .utils import run_async
+            run_async(autoclean, lambda n: n and self.sidebar.update_trash_icon())
 
         # вкладки
         session = self.cfg.get("session") if self.cfg.get("restore_tabs") and not start_paths else None
@@ -265,10 +272,17 @@ class MainWindow(QMainWindow):
             self.panes[1].add_tab(os.path.expanduser("~"))
         elif session:
             for i, pane in enumerate(self.panes):
-                locs = [l for l in session.get(f"pane{i}", []) if is_special(l) or os.path.isdir(l)]
+                saved = session.get(f"pane{i}", [])
+                act = session.get(f"active{i}", 0)
+                ok = [k for k, l in enumerate(saved) if is_special(l) or os.path.isdir(l)]
+                locs = [saved[k] for k in ok]
                 for l in locs or [os.path.expanduser("~")]:
-                    pane.add_tab(l, activate=False)
-                pane.tabbar.setCurrentIndex(min(session.get(f"active{i}", 0), len(pane.page_list) - 1))
+                    pane.add_tab(l, activate=False, lazy=True)
+                # активная вкладка: та же, а если её папки больше нет — ближайшая перед ней
+                idx = max([n for n, k in enumerate(ok) if k <= act] or [0])
+                idx = min(idx, len(pane.page_list) - 1)
+                pane.tabbar.setCurrentIndex(idx)
+                pane._tab_changed(idx)
         else:
             self.panes[0].add_tab(os.path.expanduser("~"))
             self.panes[1].add_tab(os.path.expanduser("~"))
@@ -287,6 +301,9 @@ class MainWindow(QMainWindow):
         if sizes and len(sizes) == 3:
             self.split.setSizes(sizes)
         self.set_active_pane(self.panes[0], force=True)
+        self._session_timer = QTimer(self)
+        self._session_timer.timeout.connect(self._autosave_session)
+        self._session_timer.start(5000)
         if self.csd:
             self.toolbar.installEventFilter(self)
             self.centralWidget().installEventFilter(self)
@@ -900,7 +917,8 @@ class MainWindow(QMainWindow):
         self.search.setText(page.proxy.raw_text if is_folder else "")
         self.search.blockSignals(False)
         self.view_btns[self.cfg["view_mode"]].setChecked(True)
-        self.sidebar.select_location(loc if is_folder else None, tag=getattr(page, "tag", None))
+        self.sidebar.select_location(loc if is_folder or getattr(page, "kind", "") == "trash" else None,
+                                     tag=getattr(page, "tag", None))
         title = page.title()
         self.setWindowTitle(title)  # Qt сам добавит « — Prism Files»
         self.disk_status.update_for(loc)
@@ -960,6 +978,9 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------ навигация
     def navigate(self, loc):
         from .utils import gvfs_root_of
+        if isinstance(loc, str) and loc and os.path.normpath(loc) == os.path.normpath(trash_files_dir()):
+            self.open_trash()
+            return
         g = gvfs_root_of(loc) if isinstance(loc, str) else None
         if g and g[2] and not os.path.isdir(loc):
             # сетевая папка из быстрого доступа сейчас не подключена — подключаем и открываем
@@ -971,8 +992,8 @@ class MainWindow(QMainWindow):
         page = self.folder_page()
         if page is None:
             cur = self.page()
-            if getattr(cur, "tag", None):
-                # из «Недавних», «Избранного» или метки — в той же вкладке, с историей прежней папки
+            if getattr(cur, "tag", None) or getattr(cur, "swappable", False):
+                # из «Недавних», «Избранного», метки или корзины — в той же вкладке, с историей прежней папки
                 prev = getattr(cur, "prev_page", None)
                 if prev is not None:
                     self.active_pane.swap_current(prev)
@@ -1185,11 +1206,22 @@ class MainWindow(QMainWindow):
         self.apply_theme()
 
     def apply_theme(self, cfg=None):
+        import time as _t
         cfg = cfg or self.cfg
+        t0 = _t.monotonic()
         theme.apply(cfg["theme"], cfg["accent"], cfg.get("window_opacity", 1.0), cfg.get("menu_opacity", 1.0),
                     cfg.get("skin", "auto"))
+        t1 = _t.monotonic()
         for w in MainWindow.windows:
-            w._retint()
+            w.setUpdatesEnabled(False)          # значки меняются без промежуточных перерисовок
+            try:
+                w._retint()
+            finally:
+                w.setUpdatesEnabled(True)
+                w.update()
+        t2 = _t.monotonic()
+        if t2 - t0 > 0.3:
+            slow_log(f"theme switch {t2 - t0:.2f}s (styles {t1 - t0:.2f}s, icons {t2 - t1:.2f}s)")
 
     def _retint(self):
         for b in self.findChildren(QToolButton):
@@ -1239,8 +1271,21 @@ class MainWindow(QMainWindow):
             cur.refresh()
             return
         page = ResultsPage(os.path.expanduser("~"), "", tag=tid)
-        if getattr(cur, "kind", "") == "folder" or getattr(cur, "tag", None):
+        if getattr(cur, "kind", "") == "folder" or getattr(cur, "tag", None) or getattr(cur, "swappable", False):
             self.active_pane.swap_current(page)   # как в Nautilus: в той же вкладке, «Назад» вернёт папку
+        else:
+            self.active_pane.add_page(page)
+        page.focus_view()
+
+    def open_trash(self):
+        from .trashpage import TrashPage
+        cur = self.page()
+        if getattr(cur, "kind", "") == "trash":
+            cur.refresh()
+            return
+        page = TrashPage(self.cfg)
+        if getattr(cur, "kind", "") == "folder" or getattr(cur, "tag", None) or getattr(cur, "swappable", False):
+            self.active_pane.swap_current(page)
         else:
             self.active_pane.add_page(page)
         page.focus_view()
@@ -1282,8 +1327,13 @@ class MainWindow(QMainWindow):
         if len(files) > 15:
             if not csd.question(self, tr('Открыть файлы'), tr('Открыть сразу {0} файлов?').format(len(files))):
                 return
-        from . import archives
+        from . import archives, diskimages
         for f in files:
+            if len(files) == 1 and diskimages.is_image(f) and diskimages.available():
+                # образ диска по двойному щелчку подключается как диск (как в Проводнике Windows);
+                # «Открыть как папку» — в контекстном меню
+                self.mount_image(f)
+                continue
             if archives.is_browsable(f) and shutil.which("gio") and len(files) == 1:
                 self.open_archive(f, page)
                 continue
@@ -1307,6 +1357,25 @@ class MainWindow(QMainWindow):
             if ok:
                 phones.watcher().refresh()
                 self.navigate(path)
+            else:
+                csd.warning(self, dev["name"], err or tr('Не удалось открыть телефон'))
+        job.finished.connect(done)
+        job.start()
+
+    def import_photos_from(self, dev):
+        """Импорт с телефона из боковой панели: сначала подключить память, потом окно импорта."""
+        from . import phones, photoimport
+        if dev.get("path") and os.path.isdir(dev["path"]):
+            photoimport.dialog(dev["path"], self)
+            return
+        self.toast(tr('Подключаю {0}…').format(dev["name"]))
+        job = phones.PhoneMount(dev, self)
+        self._phone_job = job
+
+        def done(ok, path, err):
+            if ok:
+                phones.watcher().refresh()
+                photoimport.dialog(path, self)
             else:
                 csd.warning(self, dev["name"], err or tr('Не удалось открыть телефон'))
         job.finished.connect(done)
@@ -1466,21 +1535,130 @@ class MainWindow(QMainWindow):
         page.select_when_ready([path])
 
     # ------------------------------------------------------------ контекстное меню
+    @staticmethod
+    def _writable_dir(d):
+        """Можно ли менять содержимое папки (образ, CD, общая папка «только чтение» — нельзя)."""
+        if not d or is_special(d):
+            return True
+        try:
+            return os.access(d, os.W_OK)
+        except OSError:
+            return False
+
+    def _paths_writable(self, paths):
+        return all(self._writable_dir(os.path.dirname(p.rstrip("/"))) for p in paths)
+
+    def _readonly_toast(self):
+        self.toast(tr('Здесь только чтение — файлы можно открывать и копировать, но не изменять'))
+
+    def quick_menu(self, page, pos, paths):
+        """Короткое меню кнопки «⋯» на плитке (как в Проводнике Windows 11): ряд значков для частых
+        действий, самое нужное списком и «Все действия…» — полное контекстное меню."""
+        from PySide6.QtWidgets import QWidgetAction, QToolButton
+        if not paths:
+            return
+        I = icons.svg_icon
+        p0 = paths[0]
+        single = len(paths) == 1
+        m = Menu(self)
+        row = QWidget()
+        hl = QHBoxLayout(row)
+        hl.setContentsMargins(8, 4, 8, 4)
+        hl.setSpacing(4)
+
+        def btn(sym, tip, fn):
+            b = QToolButton()
+            b.setIcon(I(sym))
+            b.setIconSize(QSize(18, 18))
+            b.setAutoRaise(True)
+            b.setFixedSize(34, 34)
+            b.setToolTip(tip)
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda: (m.close(), fn()))
+            hl.addWidget(b)
+
+        rw = self._paths_writable(paths)
+        if rw:
+            btn("cut", self._kt(tr('Вырезать\tCtrl+X'), "cut").replace("\t", " — "), lambda: self.copy_selected(True, paths))
+        btn("copy", self._kt(tr('Копировать\tCtrl+C'), "copy").replace("\t", " — "), lambda: self.copy_selected(False, paths))
+        if single and rw:
+            btn("rename", tr('Переименовать'), lambda: self.rename(paths))
+        if any(os.path.isfile(p) for p in paths):
+            from . import sendto
+
+            def send_menu():
+                sm = Menu(self)
+                if sendto.build_menu(sm, paths, I):
+                    from PySide6.QtGui import QCursor
+                    sm.exec(QCursor.pos())
+            btn("send", tr('Отправить'), send_menu)
+        if rw:
+            btn("trash", tr('В корзину'), lambda: self.trash_selected(paths))
+        hl.addStretch()
+        wa = QWidgetAction(m)
+        wa.setDefaultWidget(row)
+        m.addAction(wa)
+        m.addSeparator()
+        from . import diskimages
+        if single and diskimages.is_image(p0) and diskimages.available():
+            m.addAction(I("drive"), tr('Подключить образ как диск'), lambda: self.mount_image(p0))
+            if not p0.lower().endswith(".iso"):
+                m.addAction(I("drive"), tr('Подключить образ для записи'), lambda: self.mount_image(p0, True))
+        else:
+            m.addAction(I("open"), tr('Открыть'), lambda: self.open_paths(paths, page))
+        if single and not os.path.isdir(p0):
+            ow = m.addMenu(tr('Открыть с помощью'))
+            mime = mime_for(p0)
+            default = default_app_id(mime.name())
+            for app in apps_for_mime(mime)[:8]:
+                ic = QIcon.fromTheme(app["icon"]) if app["icon"] and not app["icon"].startswith("/") else QIcon(app["icon"])
+                ow.addAction(ic, app["name"] + (tr(' (по умолчанию)') if app["id"] == default else ""),
+                             lambda a=app: launch_app(a, paths))
+            ow.addSeparator()
+            ow.addAction(tr('Другое приложение…'), lambda: OpenWithDialog(paths, self).exec())
+        if single and os.path.isdir(p0):
+            m.addAction(I("plus"), tr('Открыть в новой вкладке'), lambda: self.active_pane.add_tab(p0, activate=False))
+        m.addSeparator()
+        starred = all(tags.STAR in tags.store().tags_for(p) for p in paths)
+        m.addAction(I("star"), tr('Убрать из избранного') if starred else tr('Добавить в избранное'),
+                    lambda: tags.store().set_tag(paths, tags.STAR, not starred))
+        if single:
+            from . import notes
+            m.addAction(I("note"), tr('Изменить заметку…') if notes.store().get(p0) else tr('Заметка…'),
+                        lambda: self.edit_note(p0))
+        m.addAction(I("copy"), tr('Копировать путь'), lambda: QApplication.clipboard().setText("\n".join(paths)))
+        if single and (diskimages.is_image(p0) or p0.lower().endswith(".dmg")):
+            from . import usbwriter
+            if usbwriter.available():
+                m.addAction(I("usb"), tr('Записать на флешку…'), lambda: usbwriter.dialog(p0, self))
+            if not p0.lower().endswith(".dmg"):
+                usbwriter.image_menu(m, p0, self)
+        if single and os.path.isfile(p0):
+            from .checksums import ChecksumDialog
+            m.addAction(I("check"), tr('Контрольная сумма…'), lambda: ChecksumDialog(p0, self).exec())
+        m.addAction(I("info"), tr('Свойства'), lambda: self.properties(paths))
+        m.addSeparator()
+        m.addAction(I("menu"), tr('Все действия…'), lambda: self.context_menu(page, pos, paths))
+        m.exec(pos)
+
     def context_menu(self, page, pos, paths):
         m = Menu(self)
         loc = getattr(page, "location", "")
-        in_trash = os.path.normpath(loc) == os.path.normpath(trash_files_dir()) and page.kind == "folder"
+        in_trash = os.path.normpath(loc) == os.path.normpath(trash_files_dir()) and page.kind in ("folder", "trash")
         is_folder_page = getattr(page, "kind", "") == "folder" and not is_special(loc)
         I = icons.svg_icon
         if not paths:
-            if not is_folder_page:
+            if not is_folder_page and not in_trash:
                 return
             if in_trash:
                 m.addAction(I("trash"), tr('Очистить корзину'), self.empty_trash)
                 m.exec(pos)
                 return
-            m.addAction(I("folder-plus"), self._kt(tr('Новая папка\tCtrl+Shift+N'), "new_folder"), self.new_folder)
+            here_rw = self._writable_dir(loc)
+            nf = m.addAction(I("folder-plus"), self._kt(tr('Новая папка\tCtrl+Shift+N'), "new_folder"), self.new_folder)
+            nf.setEnabled(here_rw)
             nm = m.addMenu(I("file-plus"), tr('Новый документ'))
+            nm.setEnabled(here_rw)
             nm.addAction(tr('Пустой текстовый файл'), lambda: self.new_file(None))
             tdir = templates_dir()
             if tdir:
@@ -1494,7 +1672,11 @@ class MainWindow(QMainWindow):
             label = tr('Вставить картинку из буфера\tCtrl+V') if has_img else \
                 tr('Вставить текст как файл\tCtrl+V') if has_txt else tr('Вставить\tCtrl+V')
             pa = m.addAction(I("paste"), self._kt(label, "paste"), lambda: self.paste())
-            pa.setEnabled(bool(clip) or has_img or has_txt)
+            pa.setEnabled((bool(clip) or has_img or has_txt) and here_rw)
+            from . import photoimport
+            if photoimport.is_phone_path(loc):
+                m.addSeparator()
+                m.addAction(I("image"), tr('Импортировать фото и видео…'), lambda: photoimport.dialog(loc, self))
             m.addSeparator()
             m.addAction(self._kt(tr('Выделить всё\tCtrl+A'), "select_all"), lambda: page.select_all())
             vm = m.addMenu(I("grid"), tr('Вид'))
@@ -1530,13 +1712,27 @@ class MainWindow(QMainWindow):
         p0 = paths[0]
         dirs = [p for p in paths if os.path.isdir(p)]
         if in_trash:
-            m.addAction(I("restore"), tr('Восстановить'), lambda: self.restore(paths))
+            from .trashpage import restore_to
+            m.addAction(I("restore"), tr('Восстановить'), lambda: (self.restore(paths), self._page_call("refresh")))
+            m.addAction(I("folder"), tr('Восстановить в…'), lambda: restore_to(page, paths))
             m.addAction(I("trash"), tr('Удалить навсегда'), lambda: self.delete_selected(paths))
             m.addSeparator()
             m.addAction(I("info"), tr('Свойства'), lambda: self.properties(paths))
             m.exec(pos)
             return
-        m.addAction(I("open"), tr('Открыть'), lambda: self.open_paths(paths, page))
+        from . import diskimages
+        if single and diskimages.is_image(p0) and diskimages.available():
+            m.addAction(I("drive"), tr('Подключить образ как диск'), lambda: self.mount_image(p0))
+            if not p0.lower().endswith(".iso"):
+                m.addAction(I("drive"), tr('Подключить образ для записи'), lambda: self.mount_image(p0, True))
+        else:
+            m.addAction(I("open"), tr('Открыть'), lambda: self.open_paths(paths, page))
+        if single and (diskimages.is_image(p0) or p0.lower().endswith(".dmg")):
+            from . import usbwriter
+            if usbwriter.available():
+                m.addAction(I("usb"), tr('Записать на флешку…'), lambda: usbwriter.dialog(p0, self))
+            if not p0.lower().endswith(".dmg"):
+                usbwriter.image_menu(m, p0, self)
         if single and not os.path.isdir(p0):
             ow = m.addMenu(tr('Открыть с помощью'))
             mime = mime_for(p0)
@@ -1553,7 +1749,9 @@ class MainWindow(QMainWindow):
         if page.kind in ("search", "analyzer"):
             m.addAction(I("folder"), tr('Открыть расположение'), lambda: self.reveal(p0))
         m.addSeparator()
-        m.addAction(I("cut"), self._kt(tr('Вырезать\tCtrl+X'), "cut"), lambda: self.copy_selected(True, paths))
+        rw = self._paths_writable(paths)
+        wr = []           # действия, которые меняют папку: в «только чтение» они выключены
+        wr.append(m.addAction(I("cut"), self._kt(tr('Вырезать\tCtrl+X'), "cut"), lambda: self.copy_selected(True, paths)))
         m.addAction(I("copy"), self._kt(tr('Копировать\tCtrl+C'), "copy"), lambda: self.copy_selected(False, paths))
         if single and os.path.isdir(p0):
             clip, _ = fileops.get_clipboard()
@@ -1564,7 +1762,7 @@ class MainWindow(QMainWindow):
             m.addAction(self._kt(tr('Копировать в другую панель\tF7'), "copy_other"), lambda: self.to_other_pane("copy", paths))
             m.addAction(self._kt(tr('Переместить в другую панель\tF8'), "move_other"), lambda: self.to_other_pane("move", paths))
         m.addSeparator()
-        m.addAction(I("rename"), self._kt(tr('Переименовать…\tF2'), "rename") if not single else self._kt(tr('Переименовать\tF2'), "rename"), lambda: self.rename(paths))
+        wr.append(m.addAction(I("rename"), self._kt(tr('Переименовать…\tF2'), "rename") if not single else self._kt(tr('Переименовать\tF2'), "rename"), lambda: self.rename(paths)))
         if dirs:
             from . import foldercolors
             cm = m.addMenu(I("palette"), tr('Цвет папки'))
@@ -1602,6 +1800,7 @@ class MainWindow(QMainWindow):
                         lambda: self.edit_note(p0))
         if single and not os.path.isdir(p0) and mime_for(p0).name().startswith("image/"):
             m.addAction(I("computer"), tr('Сделать фоном рабочего стола'), lambda: self.set_wallpaper(p0))
+
         from . import imagetools, sendto
         imgs = [x for x in paths if imagetools.is_image(x)]
         if imgs:
@@ -1636,16 +1835,16 @@ class MainWindow(QMainWindow):
             sm.setIcon(I("forward"))
             if sendto.build_menu(sm, paths, I):
                 m.addMenu(sm)
-        m.addAction(I("archive"), tr('Сжать в ZIP'), lambda: self.compress(paths))
+        wr.append(m.addAction(I("archive"), tr('Сжать в ZIP'), lambda: self.compress(paths)))
         from . import archives as _arch
         if single and _arch.is_browsable(p0):
             m.addAction(I("open"), tr('Открыть как папку'), lambda: self.open_archive(p0, page))
         arch = [p for p in paths if is_archive(p)]
         if arch:
-            m.addAction(I("archive"), tr('Извлечь сюда'), lambda: self.ops.start("extract", arch, os.path.dirname(arch[0])))
+            wr.append(m.addAction(I("archive"), tr('Извлечь сюда'), lambda: self.ops.start("extract", arch, os.path.dirname(arch[0]))))
         from .utils import is_slow_path
         if single and not is_slow_path(p0):   # облака и сетевые папки не хранят ссылки
-            m.addAction(tr('Создать ссылку'), lambda: self.make_link(p0))
+            wr.append(m.addAction(tr('Создать ссылку'), lambda: self.make_link(p0)))
         if dirs and single:
             if all(d in self.sidebar.bookmarks for d in dirs):
                 m.addAction(I("star"), tr('Убрать из быстрого доступа'), lambda: [self.sidebar.remove_bookmark(d) for d in dirs])
@@ -1665,8 +1864,20 @@ class MainWindow(QMainWindow):
             if not pinned:
                 m.addAction(I("download"), tr('Скачать сейчас'), lambda ps=list(paths): self._cloud_download(ps))
         m.addSeparator()
-        m.addAction(I("trash"), self._kt(tr('Переместить в корзину\tDelete'), "trash"), lambda: self.trash_selected(paths))
-        m.addAction(self._kt(tr('Удалить навсегда\tShift+Delete'), "delete"), lambda: self.delete_selected(paths))
+        if single and os.path.isfile(p0):
+            from . import checksums
+            if checksums.is_sum_list(p0):
+                m.addAction(I("check"), tr('Проверить файлы по этому списку'),
+                            lambda: checksums.VerifyListDialog(p0, self).exec())
+            m.addAction(I("check"), tr('Контрольная сумма…'), lambda: checksums.ChecksumDialog(p0, self).exec())
+            m.addSeparator()
+        wr.append(m.addAction(I("trash"), self._kt(tr('Переместить в корзину\tDelete'), "trash"), lambda: self.trash_selected(paths)))
+        wr.append(m.addAction(self._kt(tr('Удалить навсегда\tShift+Delete'), "delete"), lambda: self.delete_selected(paths)))
+        if not rw:
+            for act in wr:
+                act.setEnabled(False)
+                act.setToolTip(tr('Только чтение'))
+            m.setToolTipsVisible(True)
         m.addSeparator()
         m.addAction(I("info"), self._kt(tr('Свойства\tAlt+Enter'), "properties"), lambda: self.properties(paths))
         m.exec(pos)
@@ -1708,6 +1919,9 @@ class MainWindow(QMainWindow):
         paths = self.selection(paths)
         if not paths:
             return
+        if cut and not self._paths_writable(paths):
+            self._readonly_toast()     # вырезать отсюда нельзя — только скопировать
+            return
         fileops.set_clipboard(paths, cut)
         for p in self.all_folder_pages():
             p.set_cut_paths(paths if cut else [])
@@ -1721,6 +1935,9 @@ class MainWindow(QMainWindow):
     def paste(self, target=None):
         target = target or self._target_dir()
         if not target:
+            return
+        if not self._writable_dir(target):
+            self._readonly_toast()
             return
         paths, cut = fileops.get_clipboard()
         if not paths:
@@ -1784,6 +2001,9 @@ class MainWindow(QMainWindow):
         paths = self.selection(paths)
         if not paths:
             return
+        if not self._paths_writable(paths):
+            self._readonly_toast()
+            return
         loc = self.location()
         if os.path.normpath(loc) == os.path.normpath(trash_files_dir()):
             return self.delete_selected(paths)
@@ -1805,6 +2025,9 @@ class MainWindow(QMainWindow):
     def delete_selected(self, paths=None):
         paths = self.selection(paths)
         if not paths:
+            return
+        if not self._paths_writable(paths):
+            self._readonly_toast()
             return
         name = f"«{os.path.basename(paths[0])}»" if len(paths) == 1 else items_text(len(paths))
         if csd.ask(self, tr('Удалить навсегда'), tr('Удалить {0} без возможности восстановления?').format(name),
@@ -1845,6 +2068,9 @@ class MainWindow(QMainWindow):
         target = self._target_dir()
         if not target:
             return
+        if not self._writable_dir(target):
+            self._readonly_toast()
+            return
         name = unique_name(target, tr('Новая папка'))
         path = os.path.join(target, name)
         try:
@@ -1877,6 +2103,9 @@ class MainWindow(QMainWindow):
         paths = self.selection(paths)
         if not paths:
             return
+        if not self._paths_writable(paths):
+            self._readonly_toast()
+            return
         page = self.page()
         if len(paths) == 1 and getattr(page, "kind", "") == "folder":
             page.select_paths(paths)
@@ -1897,9 +2126,10 @@ class MainWindow(QMainWindow):
             return
         dlg = BatchRenameDialog(paths, self)
         if dlg.exec():
-            for a, b in getattr(dlg, "done_pairs", []):
-                self.ops.record(("rename", (a, b)))
-            self.toast(tr('Переименовано: {0}').format(items_text(len(getattr(dlg, 'done_pairs', [])))))
+            pairs = getattr(dlg, "done_pairs", [])
+            if pairs:
+                self.ops.record(("rename_batch", list(pairs)))   # Ctrl+Z вернёт все имена разом
+            self.toast(tr('Переименовано: {0} · Ctrl+Z — отменить всё').format(items_text(len(pairs))))
 
     def compress(self, paths):
         d = os.path.dirname(paths[0])
@@ -1988,7 +2218,12 @@ class MainWindow(QMainWindow):
             self.toast(tr('«{0}» закреплена в быстром доступе').format(display_name(loc)))
 
     def mount_device(self, device):
-        from .pages import Mounter
+        from .pages import Mounter, device_fstype
+        from . import diskimages
+        fs = device_fstype(device)
+        if fs in diskimages.CRYPT_FS:
+            self.unlock_device(device, fs)
+            return
         self.toast(tr('Подключение раздела…'))
         m = Mounter(device, self)
         self._mounter = m
@@ -2008,9 +2243,66 @@ class MainWindow(QMainWindow):
                 csd.warning(self, tr('Не удалось подключить раздел NTFS'), tr('{0}\n\nПодробности: {1}').format(NTFS_HINT, err))
             else:
                 csd.warning(self, tr('Не удалось подключить раздел'), err)
-        m.mounted.connect(ok)
-        m.failed.connect(fail)
+        from .qtutil import on_ui
+        on_ui(m.mounted, ok, self)
+        on_ui(m.failed, fail, self)
         m.start()
+
+    def unlock_device(self, device, fstype):
+        """Зашифрованный раздел (LUKS, BitLocker): пароль → отпереть → подключить → открыть."""
+        from . import diskimages
+        from .utils import run_async
+        from .pages import unmounted_partitions
+        name = next((p["name"] for p in unmounted_partitions() if p["path"] == device), device)
+        pw = diskimages.ask_password(self, name, fstype)
+        if not pw:
+            return
+        self.toast(tr('Отпираю «{0}»…').format(name))
+
+        def work():
+            try:
+                return ("ok", diskimages.unlock_and_mount(device, pw))
+            except PermissionError as e:
+                return ("pw", str(e))
+            except Exception as e:  # noqa: BLE001
+                return ("err", str(e))
+
+        def done(res):
+            kind, val = res or ("err", tr('Не удалось отпереть раздел'))
+            self.sidebar.refresh_drives()
+            if kind == "ok":
+                self.navigate(val)
+            elif kind == "pw":
+                self.toast(tr('Неверный пароль'))
+                self.unlock_device(device, fstype)      # спросить ещё раз
+            else:
+                csd.warning(self, tr('Не удалось открыть зашифрованный раздел'), val)
+        run_async(work, done)
+
+    def mount_image(self, path, writable=False):
+        from . import diskimages
+        from .utils import run_async
+        if not diskimages.available():
+            csd.warning(self, tr('Не удалось подключить образ'), tr('Нужна программа udisksctl (пакет udisks2).'))
+            return
+        self.toast(tr('Подключаю образ «{0}»…').format(os.path.basename(path)))
+
+        def work():
+            try:
+                return ("ok", diskimages.mount_image(path, writable))
+            except Exception as e:  # noqa: BLE001
+                return ("err", str(e))
+
+        def done(res):
+            kind, val = res or ("err", "")
+            self.sidebar.refresh_drives()
+            if kind == "ok":
+                points, _loop = val
+                self.navigate(points[0])
+                self.toast(tr('Образ подключён как диск — отключить можно кнопкой ⏏ в боковой панели'))
+            else:
+                csd.warning(self, tr('Не удалось подключить образ'), val or tr('Неизвестная ошибка'))
+        run_async(work, done)
 
     def _offer_apfs_driver(self, device):
         if csd.ask(self, tr('Раздел macOS (APFS)'), tr('В ядре Linux нет драйвера для дисков macOS (APFS).\n\nЕго можно установить из репозитория Ubuntu — пакет apfs-dkms (понадобится пароль, установка займёт около минуты). Раздел будет доступен для чтения.'),
@@ -2208,7 +2500,8 @@ class MainWindow(QMainWindow):
                 self.toast(tr('Устройство можно извлечь') if power_off else tr('Диск отключён'))
             else:
                 csd.warning(self, tr('Не удалось отключить'), err)
-        u.done.connect(done)
+        from .qtutil import on_ui
+        on_ui(u.done, done, self)
         QTimer.singleShot(150, u.start)  # дать вкладкам уйти с диска
 
     def leave_location(self, root):
@@ -2263,6 +2556,8 @@ class MainWindow(QMainWindow):
             self.save_cfg()
             if old.get("quick_access") != self.cfg.get("quick_access"):
                 self.set_quick_access(self.cfg["quick_access"])
+            from .browser import ItemDelegate
+            ItemDelegate.hover_actions = bool(self.cfg.get("hover_actions", True))
             if old.get("shortcuts") != self.cfg.get("shortcuts"):
                 for w in MainWindow.windows:
                     w.cfg["shortcuts"] = self.cfg.get("shortcuts", {})
@@ -2325,15 +2620,69 @@ class MainWindow(QMainWindow):
         from .about import show_about
         show_about(self)
 
+    def showEvent(self, e):
+        super().showEvent(e)
+        if not getattr(self, "_tabs_kicked", False):
+            # вкладки создаются до показа окна, и полоса вкладок иногда получает нулевую ширину —
+            # тогда вкладки не видны, пока не перейти куда-нибудь. Пересчитываем её, когда окно уже на экране.
+            self._tabs_kicked = True
+            for ms in (0, 120, 400, 1000):
+                QTimer.singleShot(ms, self.refresh_tabbars)
+
+    def refresh_tabbars(self):
+        for pane in self.panes:
+            tb = pane.tabbar
+            try:
+                for i in range(tb.count()):
+                    tb.setTabText(i, tb.tabText(i))      # заставляет QTabBar заново разложить вкладки
+                tb.setUsesScrollButtons(False)
+                tb.setUsesScrollButtons(True)
+                tb.updateGeometry()
+                strip = tb.parentWidget()
+                if strip is not None and strip.layout() is not None:
+                    strip.layout().invalidate()
+                    strip.layout().activate()
+                tb.update()
+                cur = pane.current()
+                if cur is not None:
+                    pane._update_tab(cur)
+            except RuntimeError:
+                pass
+
+    def session_snapshot(self):
+        """Открытые вкладки и активная вкладка каждой панели. Вкладка «Корзина», «Недавние» и т. п.
+        запоминается своим адресом, а если он не восстанавливается — папкой, из которой её открыли."""
+        sess = {}
+        for i, pane in enumerate(self.panes):
+            locs = []
+            for p in pane.page_list:
+                loc = getattr(p, "location", None)
+                if not (getattr(p, "kind", "") == "folder" or (loc and is_special(loc))):
+                    prev = getattr(p, "prev_page", None)
+                    loc = getattr(prev, "location", None) if prev is not None else None
+                if loc:
+                    locs.append(loc)
+            sess[f"pane{i}"] = locs
+            sess[f"active{i}"] = min(max(0, pane.tabbar.currentIndex()), max(0, len(locs) - 1))
+        return sess
+
+    def _autosave_session(self):
+        """Раз в несколько секунд: вкладки сохраняются, даже если программу закроют обновлением или сбоем."""
+        if not self.cfg.get("restore_tabs") or self is not (MainWindow.windows[0] if MainWindow.windows else self):
+            return
+        try:
+            sess = self.session_snapshot()
+        except Exception:  # noqa: BLE001
+            return
+        if sess != self.cfg.get("session"):
+            self.cfg["session"] = sess
+            self.save_cfg()
+
     def closeEvent(self, e):
         self.dock.clear()
         if self.term_panel is not None:
             self.term_panel.stop()
-        sess = {}
-        for i, pane in enumerate(self.panes):
-            sess[f"pane{i}"] = [p.location for p in pane.page_list if getattr(p, "kind", "") == "folder"]
-            sess[f"active{i}"] = max(0, pane.tabbar.currentIndex())
-        self.cfg["session"] = sess
+        self.cfg["session"] = self.session_snapshot()
         self.cfg["split_sizes"] = self.split.sizes()
         self.save_cfg()
         g = self.normalGeometry() if (self.isMaximized() or self.isFullScreen()) else self.geometry()
@@ -2468,6 +2817,15 @@ def setup_logging():
     return write
 
 
+def slow_log(text):
+    """Записать в журнал медленную операцию (для поиска подтормаживаний)."""
+    try:
+        with open(LOG_PATH, "a", encoding="utf-8") as f:
+            f.write("slow: " + text + "\n")
+    except OSError:
+        pass
+
+
 def start_freeze_watchdog(app):
     """Сторож зависаний: если окно не отвечает 4 секунды, в журнал пишется, чем занят каждый поток.
     По этой записи сразу видно место, из-за которого программа «не отвечает»."""
@@ -2480,11 +2838,11 @@ def start_freeze_watchdog(app):
     def beat():
         try:
             faulthandler.cancel_dump_traceback_later()
-            faulthandler.dump_traceback_later(4, repeat=False, file=app._wd_file, exit=False)
+            faulthandler.dump_traceback_later(2, repeat=False, file=app._wd_file, exit=False)
         except Exception:
             pass
     t = QTimer(app)
-    t.setInterval(1000)
+    t.setInterval(500)
     t.timeout.connect(beat)
     t.start()
     app._wd_timer = t
@@ -2570,7 +2928,11 @@ def main():
         elif os.path.exists(a):
             paths.append(os.path.dirname(a))
             select = a
+    import time as _time
+    _t0 = _time.monotonic()
     w = MainWindow(paths or None, select)
+    write(f"startup: window built in {_time.monotonic() - _t0:.2f}s")
+    QTimer.singleShot(0, lambda: write(f"startup: first idle after {_time.monotonic() - _t0:.2f}s"))
     w.theme_btn.setIcon(icons.svg_icon("sun" if theme.dark else "moon"))
     w.theme_btn.setProperty("svg", "sun" if theme.dark else "moon")
     w.showMaximized() if w.start_maximized else w.show()

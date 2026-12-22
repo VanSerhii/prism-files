@@ -604,7 +604,12 @@ class Sidebar(QFrame):
             it.setData(0, KIND_ROLE, "drive-removable" if v["removable"] else "drive")
             it.setData(0, DEV_ROLE, v["device"])
             it.setData(0, EJECT_ROLE, bool(v.get("can_unmount")))
-            it.setData(0, USAGE_ROLE, (frac, tr('{0} свободно из {1}').format(human_size(v['free']), human_size(v['total']))))
+            from .diskimages import READONLY_FS
+            if (v.get("fs") or "").lower() in READONLY_FS:
+                # образ или диск только для чтения «заполнен» всегда — красная полоса тут лишь пугает
+                it.setData(0, USAGE_ROLE, (None, tr('Только чтение · {0}').format(human_size(v['total']))))
+            else:
+                it.setData(0, USAGE_ROLE, (frac, tr('{0} свободно из {1}').format(human_size(v['free']), human_size(v['total']))))
             from .utils import drive_kind_name
             it.setToolTip(0, f"{drive_kind_name(v['kind'])}\n{v['root']} · {v['fs']} · {v['device']}")
             if insert_at is not None:
@@ -620,8 +625,14 @@ class Sidebar(QFrame):
             it.setIcon(0, icon)
             it.setData(0, KIND_ROLE, "unmounted")
             it.setData(0, DEV_ROLE, part["path"])
-            it.setData(0, USAGE_ROLE, (None, tr('Не подключён · {0} · {1}').format(part['size_text'], part['fstype'])))
-            it.setToolTip(0, tr('{0} · нажмите, чтобы подключить').format(part['path']))
+            from .diskimages import fs_label
+            it.setData(0, USAGE_ROLE, (None, tr('Не подключён · {0} · {1}').format(part['size_text'],
+                                                                                  fs_label(part['fstype']))))
+            if part.get("encrypted"):
+                it.setText(0, "🔒 " + part["name"])
+                it.setToolTip(0, tr('{0} · зашифрован — нажмите и введите пароль').format(part['path']))
+            else:
+                it.setToolTip(0, tr('{0} · нажмите, чтобы подключить').format(part['path']))
             if insert_at is not None:
                 self.tree.insertTopLevelItem(insert_at, it)
                 insert_at += 1
@@ -840,6 +851,15 @@ class Sidebar(QFrame):
             m.addAction(icons.svg_icon("dual"), tr('Открыть в левой панели'), lambda: self._open_in_pane(it, 0))
             m.addAction(icons.svg_icon("dual"), tr('Открыть в правой панели'), lambda: self._open_in_pane(it, 1))
             m.addSeparator()
+        if kind == "phone":
+            dev = it.data(0, LOC_ROLE + 14)
+            win = self.window()
+            m.addAction(icons.svg_icon("open"), tr('Открыть'), lambda: self.phoneActivated.emit(dev))
+            if hasattr(win, "import_photos_from"):
+                m.addAction(icons.svg_icon("image"), tr('Импортировать фото и видео…'),
+                            lambda: win.import_photos_from(dev))
+            m.exec(self.tree.viewport().mapToGlobal(pos))
+            return
         if kind == "net":
             remote = it.data(0, DEV_ROLE)
             if it.data(0, EJECT_ROLE):
@@ -919,6 +939,9 @@ class Sidebar(QFrame):
         if kind in ("drive", "drive-removable"):
             m.addAction(icons.svg_icon("pie"), tr('Анализ занятого места'),
                         lambda: self.window().open_analyzer(loc))
+        if kind in ("drive-removable", "unmounted") and it.data(0, DEV_ROLE):
+            from . import usbwriter
+            usbwriter.stick_menu(m, it.data(0, DEV_ROLE), self)
         if kind == "trash":
             m.addSeparator()
             m.addAction(icons.svg_icon("trash"), tr('Очистить корзину'), lambda: self.window().empty_trash())
@@ -1047,6 +1070,16 @@ class DiskStatus(QWidget):
         if not v or not v["total"]:
             self.hide()
             return
+        from .diskimages import READONLY_FS
+        if (v.get("fs") or "").lower() in READONLY_FS:
+            self.bar.hide()
+            self.pct.hide()
+            self.label.setText(tr('Только чтение · {0}').format(human_size(v['total'])))
+            self.setToolTip(v.get("root", ""))
+            self.show()
+            return
+        self.bar.show()
+        self.pct.show()
         used = v["total"] - v["free"]
         frac = used / v["total"]
         self.bar.set_fraction(frac)

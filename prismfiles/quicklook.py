@@ -516,7 +516,7 @@ class QuickLook(CsdDialog):
             return
         elif e in thumbnails.IMAGE_EXT:
             self._set_zoom_controls(True)
-            self._later(lambda: thumbnails.load_image_scaled(p, 4096), self._show_image)
+            self._later(lambda: thumbnails.load_image_scaled(p, 4096, is_slow_path(p)), self._show_image)
         elif e in thumbnails.PDF_EXT and thumbnails.HAS_PDFTOPPM:
             self._set_zoom_controls(True)
             self._later(lambda: pdf_pages(p), lambda n: self._start_pdf(p, n))

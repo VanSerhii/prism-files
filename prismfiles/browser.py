@@ -6,7 +6,7 @@ from .utils import drop_hint, drop_hint_hide
 
 from PySide6.QtCore import (Qt, Signal, QSortFilterProxyModel, QDir, QModelIndex, QTimer, QSize,
                             QRect, QPoint, QEvent, QCollator, QFileInfo, QItemSelectionModel, QMimeData)
-from PySide6.QtGui import QIcon, QColor, QPainter, QBrush, QPen, QKeySequence, QDrag
+from PySide6.QtGui import QIcon, QColor, QPainter, QBrush, QPen, QKeySequence, QDrag, QCursor
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QStackedWidget, QTreeView,
                                QListView, QAbstractItemView, QStyledItemDelegate, QLineEdit,
                                QTabBar, QToolButton, QLabel, QHeaderView, QStyle, QFrame,
@@ -167,7 +167,8 @@ class FolderProxy(QSortFilterProxyModel):
             if note:
                 extra += "\n✎ " + notes.short(note, 200)
             if info.isDir():
-                return f"{info.fileName()}\n{self.data(index.siblingAtColumn(1))}" + extra
+                n = self._count(info.filePath())
+                return f"{info.fileName()}\n{items_text(n) if n >= 0 else tr('Нет доступа')}" + extra
             return (tr('{0}\nТип: {1}\nРазмер: {2}\nИзменён: {3}').format(info.fileName(), self.fs.type(sidx), human_size(info.size()), info.lastModified().toString('dd.MM.yyyy HH:mm'))) + extra
         res = super().data(index, role)
         if role == Qt.DecorationRole and index.column() == 0 and (res is None or (isinstance(res, QIcon) and res.isNull())):
@@ -227,6 +228,39 @@ class FolderProxy(QSortFilterProxyModel):
         self.count_cache.clear()
         self.icon_cache.clear()
 
+
+
+def draw_name(painter, font, fm, text, rect, max_lines, color):
+    """Имя файла под значком: перенос по словам (длинное слово — где угодно), не больше max_lines строк.
+    Если не помещается, многоточие ставится посередине последней строки — видны конец имени
+    и расширение («systemd-private-…-KduEaG», «Отчёт…2026.pdf»), как в Проводнике и Nautilus."""
+    from PySide6.QtGui import QTextLayout, QTextOption
+    from PySide6.QtCore import QRectF
+    lay = QTextLayout(text, font)
+    to = QTextOption(Qt.AlignHCenter)
+    to.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
+    lay.setTextOption(to)
+    lay.beginLayout()
+    lines = []
+    while len(lines) < max_lines:
+        ln = lay.createLine()
+        if not ln.isValid():
+            break
+        ln.setLineWidth(rect.width())
+        lines.append((ln.textStart(), ln.textLength()))
+    lay.endLayout()
+    lh = fm.height()
+    painter.save()
+    painter.setFont(font)
+    painter.setPen(color)
+    y = rect.top()
+    for i, (start, length) in enumerate(lines):
+        seg = text[start:start + length].strip()
+        if i == len(lines) - 1 and start + length < len(text):
+            seg = fm.elidedText(text[start:].strip(), Qt.ElideMiddle, int(rect.width()))
+        painter.drawText(QRectF(rect.left(), y, rect.width(), lh), Qt.AlignHCenter | Qt.AlignTop, seg)
+        y += lh
+    painter.restore()
 
 class ItemDelegate(QStyledItemDelegate):
     """Рисует цветные метки и выделяет имя без расширения при переименовании."""
@@ -311,40 +345,17 @@ class ItemDelegate(QStyledItemDelegate):
         max_lines = max(1, min(3, int(tx.height() // lh)))
         if self._is_editing(index):
             return  # подпись скрыта, пока открыто поле переименования — иначе текст двоится
-        lay = QTextLayout(text, option.font)
-        to = QTextOption(Qt.AlignHCenter)
-        to.setWrapMode(QTextOption.WrapAtWordBoundaryOrAnywhere)
-        lay.setTextOption(to)
-        lay.beginLayout()
-        lines = []
-        while len(lines) < max_lines:
-            ln = lay.createLine()
-            if not ln.isValid():
-                break
-            ln.setLineWidth(tx.width())
-            lines.append(ln)
-        lay.endLayout()
         selected = bool(option.state & QStyle.State_Selected)
         col = option.palette.highlightedText().color() if selected and self._solid_selection() else \
             option.palette.text().color()
-        painter.save()
-        painter.setPen(col)
-        y = tx.top()
-        for i, ln in enumerate(lines):
-            start, length = ln.textStart(), ln.textLength()
-            seg = text[start:start + length].strip()
-            if i == len(lines) - 1 and start + length < len(text):
-                seg = fm.elidedText(text[start:].strip(), Qt.ElideRight, int(tx.width()))   # последняя строка
-            painter.drawText(QRectF(tx.left(), y, tx.width(), lh), Qt.AlignHCenter | Qt.AlignTop, seg)
-            y += lh
-        painter.restore()
+        draw_name(painter, option.font, fm, text, tx, max_lines, col)
 
     @staticmethod
     def _solid_selection():
         # в оформлении Mint выделение сплошное (белый текст), в Ubuntu — мягкое (обычный текст)
         return theme.skin == "mint"
 
-    def paint(self, painter, option, index):
+    def _paint_main(self, painter, option, index):
         path = index.data(FILEPATH_ROLE)
         draw = self._paint_icon_item if (self.icon_mode and index.column() == 0) else super().paint
         if path in self.cut_paths:
@@ -404,6 +415,117 @@ class ItemDelegate(QStyledItemDelegate):
             painter.setPen(QColor(theme.c["muted"]))
             painter.drawText(QRect(int(nx) - 8, int(y) - 9, 16, 18), Qt.AlignCenter, "✎")
         painter.restore()
+
+    # ---- быстрые действия при наведении (как в Проводнике Windows 11) ----
+    hover_actions = True
+    QUICK = (("star", 'В избранное'), ("send", 'Отправить'), ("menu", 'Ещё действия'))
+
+    def paint(self, painter, option, index):
+        self._paint_main(painter, option, index)
+        if self._quick_enabled(option, index):
+            self._paint_quick(painter, option, index)
+
+    def _quick_enabled(self, option, index):
+        return (self.hover_actions and self.icon_mode and index.column() == 0
+                and bool(option.state & QStyle.State_MouseOver) and not self._is_editing(index)
+                and option.rect.width() >= 96 and bool(index.data(FILEPATH_ROLE)))
+
+    @staticmethod
+    def _quick_rects(rect):
+        s, gap = 24, 4
+        return [(key, QRect(rect.left() + 6 + i * (s + gap), rect.top() + 6, s, s))
+                for i, (key, _t) in enumerate(ItemDelegate.QUICK)]
+
+    def _paint_quick(self, painter, option, index):
+        path = index.data(FILEPATH_ROLE)
+        starred = tags.STAR in tags.store().tags_for(path)
+        try:
+            mouse = self.view.viewport().mapFromGlobal(QCursor.pos())
+        except Exception:  # noqa: BLE001
+            mouse = QPoint(-1, -1)
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing)
+        for key, r in self._quick_rects(option.rect):
+            if key == "send" and os.path.isdir(path):
+                continue                           # папку не отправишь письмом — кнопку не показываем
+            over = r.contains(mouse)
+            bg = QColor(theme.c["base"])
+            bg.setAlpha(250 if over else 225)
+            painter.setPen(QPen(QColor(theme.accent) if over else QColor(theme.c["border"]), 1))
+            painter.setBrush(bg)
+            painter.drawEllipse(r.adjusted(0, 0, -1, -1))
+            if key == "star":
+                f = painter.font()
+                f.setPixelSize(15)
+                painter.setFont(f)
+                painter.setPen(QColor("#e5a50a") if starred else QColor(theme.c["muted"]))
+                painter.drawText(r, Qt.AlignCenter, "★" if starred else "☆")
+            else:
+                from . import icons as _icons
+                _icons.svg_icon(key, theme.accent if over else theme.c["text"]).paint(painter, r.adjusted(5, 5, -5, -5))
+        painter.restore()
+
+    def _quick_hit(self, option, index, pos, rect=None):
+        if rect is None:
+            if not self._quick_enabled(option, index):
+                return None
+            rect = option.rect
+        elif not (self.hover_actions and self.icon_mode and index.column() == 0 and rect.width() >= 96
+                  and not self._is_editing(index)):
+            return None
+        path = index.data(FILEPATH_ROLE)
+        if not path:
+            return None
+        for key, r in self._quick_rects(rect):
+            if key == "send" and os.path.isdir(path):
+                continue
+            if r.contains(pos):
+                return key
+        return None
+
+    def helpEvent(self, event, view, option, index):
+        key = self._quick_hit(option, index, event.pos()) if index.isValid() else None
+        if key:
+            from PySide6.QtWidgets import QToolTip
+            path = index.data(FILEPATH_ROLE)
+            text = dict(self.QUICK)[key]
+            if key == "star" and tags.STAR in tags.store().tags_for(path):
+                text = 'Убрать из избранного'
+            QToolTip.showText(event.globalPos(), tr(text), view)
+            return True
+        return super().helpEvent(event, view, option, index)
+
+    def _quick_action(self, key, index, pos):
+        path = index.data(FILEPATH_ROLE)
+        view = self.view
+        if key == "star":
+            on = tags.STAR not in tags.store().tags_for(path)
+            tags.store().set_tag([path], tags.STAR, on)
+            win = view.window()
+            if hasattr(win, "toast"):
+                win.toast(tr('Добавлено в избранное') if on else tr('Убрано из избранного'))
+            return
+        sm = view.selectionModel()
+        if sm is not None and not sm.isSelected(index):
+            from PySide6.QtCore import QItemSelectionModel
+            sm.select(index, QItemSelectionModel.ClearAndSelect | QItemSelectionModel.Rows)
+            sm.setCurrentIndex(index, QItemSelectionModel.NoUpdate)
+        if key == "menu":
+            page = view.parent()
+            while page is not None and getattr(page, "kind", None) is None:
+                page = page.parent()
+            win = view.window()
+            gpos = view.viewport().mapToGlobal(pos)
+            if hasattr(win, "quick_menu") and page is not None:
+                win.quick_menu(page, gpos, page.selected_paths() or [path])
+            else:
+                view.customContextMenuRequested.emit(pos)
+        elif key == "send":
+            from . import sendto
+            from .theme import Menu as _Menu
+            m = _Menu(view)
+            if sendto.build_menu(m, [path], icons.svg_icon):
+                m.exec(view.viewport().mapToGlobal(pos))
 
     def sizeHint(self, option, index):
         if self.icon_mode and hasattr(self.view, "gridSize"):
@@ -468,6 +590,9 @@ class _DnDMixin(ManualDragMixin):
 
     def _action(self, e, sources, target):
         mods = e.modifiers()
+        # из «только чтение» (образ, CD) перенести нельзя — только скопировать
+        if any(not os.access(os.path.dirname(s.rstrip("/")) or "/", os.W_OK) for s in sources[:50]):
+            return Qt.CopyAction
         if mods & Qt.ControlModifier:
             return Qt.CopyAction
         if mods & Qt.ShiftModifier:
@@ -629,13 +754,73 @@ class IconView(_DnDMixin, QListView):
         self.setContextMenuPolicy(Qt.CustomContextMenu)
         self.setSpacing(4)
         self.setItemDelegate(ItemDelegate(self, True))
+        self.viewport().setAttribute(Qt.WA_Hover, True)
+        self.setMouseTracking(True)
         self.set_icon_size(64)
+
+    def mouseMoveEvent(self, e):
+        super().mouseMoveEvent(e)          # через цепочку классов: там запуск перетаскивания
+        # подсветка кнопок быстрых действий меняется внутри одной плитки — перерисовываем её
+        idx = self.indexAt(e.position().toPoint())
+        if idx.isValid() and not e.buttons():
+            self.viewport().update(self.visualRect(idx))
+
+    # ---- кнопки быстрых действий: щелчок по ним не выделяет файл и не начинает перетаскивание ----
+    def _quick_key_at(self, pos):
+        idx = self.indexAt(pos)
+        d = self.itemDelegate()
+        if not idx.isValid() or not hasattr(d, "_quick_hit"):
+            return None, idx
+        return d._quick_hit(None, idx, pos, rect=self.visualRect(idx)), idx
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton:
+            key, idx = self._quick_key_at(e.position().toPoint())
+            if key:
+                self._quick_pressed = (key, idx)
+                e.accept()
+                return
+        self._quick_pressed = None
+        super().mousePressEvent(e)
+
+    def mouseReleaseEvent(self, e):
+        pressed = getattr(self, "_quick_pressed", None)
+        if pressed and e.button() == Qt.LeftButton:
+            self._quick_pressed = None
+            key, idx = self._quick_key_at(e.position().toPoint())
+            if key == pressed[0] and idx == pressed[1]:
+                self.itemDelegate()._quick_action(key, idx, e.position().toPoint())
+            e.accept()
+            return
+        super().mouseReleaseEvent(e)
+
+    def mouseDoubleClickEvent(self, e):
+        key, _idx = self._quick_key_at(e.position().toPoint())
+        if key:                             # двойной щелчок по кнопке не открывает файл
+            e.accept()
+            return
+        super().mouseDoubleClickEvent(e)
 
     def set_icon_size(self, s):
         self.setIconSize(QSize(s, s))
         w = max(112, int(s * 1.75))
         lh = self.fontMetrics().height()
         self.setGridSize(QSize(w, s + 22 + 3 * lh))   # место под имя в три строки
+
+    def changeEvent(self, e):
+        # шрифт из стиля приходит уже после создания вида: пересчитываем высоту ячейки,
+        # иначе третья строка имени обрезалась
+        from PySide6.QtCore import QEvent
+        if e.type() in (QEvent.FontChange, QEvent.StyleChange) and self.iconSize().width() > 0:
+            QListView.changeEvent(self, e)
+            self.set_icon_size(self.iconSize().width())
+            return
+        QListView.changeEvent(self, e)
+
+    def showEvent(self, e):
+        QListView.showEvent(self, e)
+        if self.iconSize().width() > 0:
+            self.set_icon_size(self.iconSize().width())
 
     def wheelEvent(self, e):
         if e.modifiers() & Qt.ControlModifier:
@@ -687,7 +872,7 @@ class GalleryDelegate(ItemDelegate):
         except (OSError, TypeError):
             return None
 
-    def paint(self, painter, option, index):
+    def _paint_main(self, painter, option, index):
         from PySide6.QtCore import QRectF
         from PySide6.QtGui import QPainterPath, QFont
         path = index.data(FILEPATH_ROLE) or ""
@@ -724,10 +909,10 @@ class GalleryDelegate(ItemDelegate):
             if isinstance(ic, QIcon):
                 ic.paint(painter, int(r.center().x() - s / 2), int(r.top() + r.height() * 0.18), s, s)
             if not self._is_editing(index):
-                painter.setPen(QColor(theme.c["text"]))
-                tr_ = QRectF(r.left() + 6, r.top() + r.height() * 0.18 + s + 6, r.width() - 12, fm.height() * 2 + 4)
-                painter.drawText(tr_, Qt.AlignHCenter | Qt.AlignTop | Qt.TextWordWrap,
-                                 fm.elidedText(name, Qt.ElideMiddle, int(tr_.width()) * 2 - 10))
+                top = r.top() + r.height() * 0.18 + s + 6
+                tr_ = QRectF(r.left() + 6, top, r.width() - 12, r.bottom() - top - 2)
+                lines = max(1, min(2, int(tr_.height() // fm.height())))
+                draw_name(painter, option.font, fm, name, tr_, lines, QColor(theme.c["text"]))
         if path in self.cut_paths:
             painter.fillRect(r, QColor(0, 0, 0, 110))
         if sel:
@@ -755,7 +940,7 @@ class GalleryDelegate(ItemDelegate):
         # дата — у первого снимка дня
         day = self._day(index) if path and not os.path.isdir(path) else None
         prev = index.sibling(index.row() - 1, 0) if index.row() > 0 else None
-        if day is not None and (prev is None or not prev.isValid() or self._day(prev) != day):
+        if day is not None and not hover and (prev is None or not prev.isValid() or self._day(prev) != day):
             from PySide6.QtCore import QDate, QLocale
             from .i18n import LANG
             d = QDate(1970, 1, 1).addDays(day)
@@ -919,9 +1104,27 @@ class FolderPage(QWidget):
         self.empty.setParent(self.icons_view.viewport())
         self.empty.hide()
 
+        self._lazy = None
+        if settings.get("_lazy"):
+            # восстановленная вкладка: папку читаем, только когда вкладку впервые покажут —
+            # запуск быстрее, а сетевые папки (NAS, облака) не тормозят появление окна
+            self._lazy = location
+            self.location = location
+            return
         if not self.navigate(location, record=False):
             # папки нет или нет доступа — открываем домашнюю, а не падаем
             self.navigate(os.path.expanduser("~"), record=False)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        if self._lazy is not None:
+            loc, self._lazy = self._lazy, None
+
+            def go():
+                self.location = None
+                if not self.navigate(loc, record=False):
+                    self.navigate(os.path.expanduser("~"), record=False)
+            QTimer.singleShot(0, go)          # сначала окно отрисуется, потом читается папка
 
     # ---- состояние ----
     def current_view(self):
@@ -1005,6 +1208,17 @@ class FolderPage(QWidget):
 
     # ---- навигация ----
     def navigate(self, location, record=True):
+        import time as _t
+        t0 = _t.monotonic()
+        try:
+            return self._navigate(location, record)
+        finally:
+            dt = _t.monotonic() - t0
+            if dt > 0.3:
+                from .app import slow_log
+                slow_log(f"open folder {dt:.2f}s ({'special' if is_special(location) else 'folder'})")
+
+    def _navigate(self, location, record=True):
         if not is_special(location):
             location = os.path.normpath(os.path.expanduser(location))
             if not os.path.isdir(location):
@@ -1485,8 +1699,11 @@ class Pane(QWidget):
             win.set_active_pane(self)
         self.add_tab(COMPUTER_LOCATION)
 
-    def add_tab(self, location, activate=True):
-        page = FolderPage(location, self.main.settings_dict(), self)
+    def add_tab(self, location, activate=True, lazy=False):
+        st = self.main.settings_dict()
+        if lazy:
+            st = dict(st, _lazy=True)
+        page = FolderPage(location, st, self)
         return self.add_page(page, activate)
 
     def _update_tab(self, page):
