@@ -5,4 +5,4 @@ build-release/
 *.tar.gz
 build-deb/
 .pytest_cache/
-screenshots/
+/screenshots/
