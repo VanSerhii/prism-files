@@ -40,3 +40,24 @@ def on_ui(signal, fn, owner=None):
 
 
 _keep = []
+
+
+_held = []
+
+
+def hold(thread):
+    """Держать ссылку на фоновый поток, пока он не завершится по-настоящему.
+
+    Окна обнуляют свои ссылки на поток, как только он сообщил «готово», — но в этот момент run() ещё
+    не вернулся. Если Python удалит объект QThread раньше, Qt аварийно завершит программу
+    («QThread: Destroyed while thread is still running»). Завершившиеся потоки убираются при следующем вызове."""
+    _held[:] = [t for t in _held if _alive(t)]
+    _held.append(thread)
+    return thread
+
+
+def _alive(t):
+    try:
+        return not t.isFinished() if hasattr(t, "isFinished") else False
+    except RuntimeError:          # объект Qt уже удалён
+        return False

@@ -33,12 +33,8 @@ def pinned_version():
 
 
 def log(text):
-    try:
-        os.makedirs(CACHE, exist_ok=True)
-        with open(LOG_PATH, "a", encoding="utf-8") as f:
-            f.write(f"doctor: {text}\n")
-    except OSError:
-        pass
+    from . import logfile
+    logfile.write(f"doctor: {text}")
 
 
 def check(python=None):

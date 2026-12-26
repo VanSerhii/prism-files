@@ -7,11 +7,10 @@ import shutil
 import subprocess
 import sys
 
-from PySide6.QtCore import Qt, QSettings, QTimer, QSize, QUrl, QByteArray, QEvent
-from PySide6.QtGui import QAction, QKeySequence, QIcon, QDesktopServices, QColor, QPixmap, QPainter
+from PySide6.QtCore import Qt, QSettings, QTimer, QSize, QUrl, QEvent
+from PySide6.QtGui import QAction, QKeySequence, QIcon, QColor, QPixmap, QPainter
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QSplitter,
-                               QToolButton, QLineEdit, QLabel, QMenu, QMessageBox, QSlider, QInputDialog,
-                               QButtonGroup, QFrame)
+                               QToolButton, QLineEdit, QLabel, QSlider, QButtonGroup, QFrame)
 
 from . import icons, tags, thumbnails, fileops, csd
 from .browser import Pane, FolderPage
@@ -304,6 +303,9 @@ class MainWindow(QMainWindow):
         self._session_timer = QTimer(self)
         self._session_timer.timeout.connect(self._autosave_session)
         self._session_timer.start(5000)
+        self._mb_timer = QTimer(self)             # меню мультизагрузочных флешек — само, если образы поменялись
+        self._mb_timer.timeout.connect(self._multiboot_check)
+        self._mb_timer.start(6000)
         if self.csd:
             self.toolbar.installEventFilter(self)
             self.centralWidget().installEventFilter(self)
@@ -1334,6 +1336,10 @@ class MainWindow(QMainWindow):
                 # «Открыть как папку» — в контекстном меню
                 self.mount_image(f)
                 continue
+            from . import appimage
+            if appimage.is_appimage(f):
+                appimage.launch(f, self)        # программа одним файлом — запускаем, а не открываем как архив
+                continue
             if archives.is_browsable(f) and shutil.which("gio") and len(files) == 1:
                 self.open_archive(f, page)
                 continue
@@ -1343,6 +1349,26 @@ class MainWindow(QMainWindow):
                 self.ops.start("extract", [f], os.path.dirname(f), extra={"open_after": True})
                 continue
             open_path(f)
+
+    def _appimage_menu(self, m, path):
+        """Пункты для AppImage: добавить в меню приложений / убрать оттуда."""
+        from . import appimage
+        if appimage.in_menu(path):
+            def rm():
+                appimage.remove_from_menu(path)
+                self.toast(tr('Убрано из меню приложений'))
+            m.addAction(icons.svg_icon("trash"), tr('Убрать из меню приложений'), rm)
+        else:
+            def add():
+                from .utils import run_async
+
+                def done(name):
+                    if name:
+                        self.toast(tr('«{0}» добавлено в меню приложений').format(name))
+                    else:
+                        csd.warning(self, tr('Запуск AppImage'), tr('Не удалось добавить в меню приложений'))
+                run_async(lambda: appimage.add_to_menu(path), done)
+            m.addAction(icons.svg_icon("grid"), tr('Добавить в меню приложений'), add)
 
     def open_phone(self, dev):
         from . import phones
@@ -1599,11 +1625,14 @@ class MainWindow(QMainWindow):
         wa.setDefaultWidget(row)
         m.addAction(wa)
         m.addSeparator()
-        from . import diskimages
+        from . import diskimages, appimage
         if single and diskimages.is_image(p0) and diskimages.available():
             m.addAction(I("drive"), tr('Подключить образ как диск'), lambda: self.mount_image(p0))
             if not p0.lower().endswith(".iso"):
                 m.addAction(I("drive"), tr('Подключить образ для записи'), lambda: self.mount_image(p0, True))
+        elif single and appimage.is_appimage(p0):
+            m.addAction(I("play"), tr('Запустить'), lambda: appimage.launch(p0, self))
+            self._appimage_menu(m, p0)
         else:
             m.addAction(I("open"), tr('Открыть'), lambda: self.open_paths(paths, page))
         if single and not os.path.isdir(p0):
@@ -1633,6 +1662,10 @@ class MainWindow(QMainWindow):
                 m.addAction(I("usb"), tr('Записать на флешку…'), lambda: usbwriter.dialog(p0, self))
             if not p0.lower().endswith(".dmg"):
                 usbwriter.image_menu(m, p0, self)
+        if not single and paths and all(x.lower().endswith(".iso") and os.path.isfile(x) for x in paths):
+            from . import multiboot
+            m.addAction(I("usb"), tr('Добавить на мультизагрузочную флешку…'),
+                        lambda: multiboot.dialog(self, add=list(paths)))
         if single and os.path.isfile(p0):
             from .checksums import ChecksumDialog
             m.addAction(I("check"), tr('Контрольная сумма…'), lambda: ChecksumDialog(p0, self).exec())
@@ -1678,6 +1711,7 @@ class MainWindow(QMainWindow):
                 m.addSeparator()
                 m.addAction(I("image"), tr('Импортировать фото и видео…'), lambda: photoimport.dialog(loc, self))
             m.addSeparator()
+            m.addAction(I("refresh"), self._kt(tr('Обновить'), "refresh"), lambda: getattr(page, "refresh", lambda: None)())
             m.addAction(self._kt(tr('Выделить всё\tCtrl+A'), "select_all"), lambda: page.select_all())
             vm = m.addMenu(I("grid"), tr('Вид'))
             for mode, label in (("icons", tr('Значки')), ("list", tr('Список')), ("details", tr('Таблица')),
@@ -1720,11 +1754,14 @@ class MainWindow(QMainWindow):
             m.addAction(I("info"), tr('Свойства'), lambda: self.properties(paths))
             m.exec(pos)
             return
-        from . import diskimages
+        from . import diskimages, appimage
         if single and diskimages.is_image(p0) and diskimages.available():
             m.addAction(I("drive"), tr('Подключить образ как диск'), lambda: self.mount_image(p0))
             if not p0.lower().endswith(".iso"):
                 m.addAction(I("drive"), tr('Подключить образ для записи'), lambda: self.mount_image(p0, True))
+        elif single and appimage.is_appimage(p0):
+            m.addAction(I("play"), tr('Запустить'), lambda: appimage.launch(p0, self))
+            self._appimage_menu(m, p0)
         else:
             m.addAction(I("open"), tr('Открыть'), lambda: self.open_paths(paths, page))
         if single and (diskimages.is_image(p0) or p0.lower().endswith(".dmg")):
@@ -1733,6 +1770,10 @@ class MainWindow(QMainWindow):
                 m.addAction(I("usb"), tr('Записать на флешку…'), lambda: usbwriter.dialog(p0, self))
             if not p0.lower().endswith(".dmg"):
                 usbwriter.image_menu(m, p0, self)
+        if not single and paths and all(x.lower().endswith(".iso") and os.path.isfile(x) for x in paths):
+            from . import multiboot
+            m.addAction(I("usb"), tr('Добавить на мультизагрузочную флешку…'),
+                        lambda: multiboot.dialog(self, add=list(paths)))
         if single and not os.path.isdir(p0):
             ow = m.addMenu(tr('Открыть с помощью'))
             mime = mime_for(p0)
@@ -1824,6 +1865,9 @@ class MainWindow(QMainWindow):
         from . import actions as _acts
         mine = [x for x in _acts.load() if _acts.applies(x, paths)]
         am = m.addMenu(I("terminal"), tr('Действия'))
+        from . import convert as _conv
+        if _conv.build_menu(am, paths, self, I) and mine:
+            am.addSection(tr('Свои действия'))
         for act in mine:
             am.addAction(act["name"], lambda a=act: self.run_action(a, paths))
         if mine:
@@ -2486,6 +2530,12 @@ class MainWindow(QMainWindow):
 
     def unmount_volume(self, root, device, power_off=False):
         from .pages import Unmounter
+        try:
+            from . import multiboot
+            if root and os.path.isfile(os.path.join(root, multiboot.DIR, "menu.cfg")):
+                multiboot.auto_update(only=root)     # перед извлечением — меню по последним образам
+        except Exception:  # noqa: BLE001
+            pass
         self.leave_location(root)
         self.toast(tr('Отключение…'))
         u = Unmounter(root, device, power_off, self)
@@ -2666,6 +2716,17 @@ class MainWindow(QMainWindow):
             sess[f"active{i}"] = min(max(0, pane.tabbar.currentIndex()), max(0, len(locs) - 1))
         return sess
 
+    def _multiboot_check(self):
+        if not MainWindow.windows or MainWindow.windows[0] is not self:
+            return                                  # проверяет одно окно, а не каждое
+        from . import multiboot
+
+        def done(res):
+            if res:
+                self.toast(tr('Меню мультизагрузочной флешки обновлено'))
+        from .utils import run_async
+        run_async(multiboot.auto_update, done)
+
     def _autosave_session(self):
         """Раз в несколько секунд: вкладки сохраняются, даже если программу закроют обновлением или сбоем."""
         if not self.cfg.get("restore_tabs") or self is not (MainWindow.windows[0] if MainWindow.windows else self):
@@ -2679,6 +2740,25 @@ class MainWindow(QMainWindow):
             self.save_cfg()
 
     def closeEvent(self, e):
+        from . import tasks
+        if len(MainWindow.windows) <= 1 and not getattr(self, "_quit_ok", False):
+            busy = tasks.running()
+            n = len(self.ops.running) + len(getattr(self.ops, "queue", []) or [])
+            if n:
+                busy.insert(0, tr('Операции с файлами: {0}').format(n))
+            if busy:
+                from . import csd
+                if csd.ask(self, tr('Закрыть Prism Files?'),
+                           tr('Ещё не закончено:') + "\n\n• " + "\n• ".join(busy) + "\n\n" +
+                           tr('Если закрыть программу, эти задания будут остановлены. Недописанную флешку '
+                              'потом нужно будет записать заново.'),
+                           [(tr('Не закрывать'), "no", "primary"), (tr('Остановить и закрыть'), "yes", "danger")]) != "yes":
+                    e.ignore()
+                    return
+                self._quit_ok = True
+                tasks.stop_all()
+        if len(MainWindow.windows) <= 1:
+            tasks.close_windows()        # окна записи и мультизагрузки закрываются вместе с программой
         self.dock.clear()
         if self.term_panel is not None:
             self.term_panel.stop()
@@ -2788,23 +2868,40 @@ BUSY_DIRS = {}   # папки, в которых сейчас идёт файл�
 LOG_PATH = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), APP_ID, "prism-files.log")
 
 
+def _private_cache(d):
+    """Журналы программы видит только владелец; старые журналы облаков с именами файлов удаляются."""
+    try:
+        os.chmod(d, 0o700)
+        for n in os.listdir(d):
+            f = os.path.join(d, n)
+            if not os.path.isfile(f) or os.path.islink(f):
+                continue
+            if n.startswith("rclone-") and n.endswith(".log"):
+                try:
+                    with open(f, encoding="utf-8", errors="ignore") as fh:
+                        old = "NOTICE" in fh.read(1 << 20)
+                except OSError:
+                    old = False
+                if old:
+                    os.remove(f)
+                    continue
+            if n.endswith((".log", ".txt", ".fd")):
+                os.chmod(f, 0o600)
+    except OSError:
+        pass
+
+
 def setup_logging():
     """Журнал для диагностики: ошибки Python и предупреждения Qt (например, если не загрузился Wayland)."""
     import traceback
     from PySide6.QtCore import qInstallMessageHandler
     os.makedirs(os.path.dirname(LOG_PATH), exist_ok=True)
-    try:
-        if os.path.getsize(LOG_PATH) > 512 * 1024:
-            os.remove(LOG_PATH)
-    except OSError:
-        pass
+    _private_cache(os.path.dirname(LOG_PATH))
+    from . import logfile
+    logfile.write("start: Prism Files " + _version_for_log())
 
     def write(text):
-        try:
-            with open(LOG_PATH, "a", encoding="utf-8") as f:
-                f.write(text.rstrip() + "\n")
-        except OSError:
-            pass
+        logfile.write(text)
         sys.stderr.write(text.rstrip() + "\n")
 
     def hook(tp, val, tb):
@@ -2819,11 +2916,16 @@ def setup_logging():
 
 def slow_log(text):
     """Записать в журнал медленную операцию (для поиска подтормаживаний)."""
+    from . import logfile
+    logfile.write("slow: " + text)
+
+
+def _version_for_log():
     try:
-        with open(LOG_PATH, "a", encoding="utf-8") as f:
-            f.write("slow: " + text + "\n")
-    except OSError:
-        pass
+        from . import __version__
+        return str(__version__)
+    except Exception:  # noqa: BLE001
+        return "?"
 
 
 def start_freeze_watchdog(app):
@@ -2850,11 +2952,9 @@ def start_freeze_watchdog(app):
 
 
 def log(text):
-    try:
-        with open(LOG_PATH, "a", encoding="utf-8") as f:
-            f.write(text.rstrip() + "\n")
-    except OSError:
-        pass
+    """Запись в журнал из любого потока (см. logfile.py)."""
+    from . import logfile
+    logfile.write(text)
 
 
 def main():

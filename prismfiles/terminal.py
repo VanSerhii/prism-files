@@ -15,7 +15,7 @@ import signal
 import struct
 import termios
 
-from PySide6.QtCore import Qt, QSocketNotifier, Signal, QRect, QTimer, QPoint
+from PySide6.QtCore import Qt, QSocketNotifier, Signal, QRect, QTimer
 from PySide6.QtGui import QPainter, QColor, QFont, QFontMetrics, QGuiApplication, QFontDatabase
 from PySide6.QtWidgets import QWidget, QFrame, QHBoxLayout, QVBoxLayout, QLabel, QToolButton, QSizePolicy
 

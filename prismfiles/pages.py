@@ -9,18 +9,18 @@ import shutil
 import subprocess
 import time
 
-from PySide6.QtCore import Qt, Signal, QObject, QThread, QSize, QRectF, QTimer, QProcess, QPoint, QEvent
-from PySide6.QtGui import (QIcon, QColor, QPainter, QPen, QBrush, QStandardItemModel, QStandardItem,
+from PySide6.QtCore import Qt, Signal, QObject, QThread, QSize, QRectF, QProcess, QPoint, QEvent
+from PySide6.QtGui import (QIcon, QColor, QPainter, QPen, QStandardItemModel, QStandardItem,
                            QFont, QPixmap)
-from PySide6.QtWidgets import (QToolButton, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QScrollArea,
+from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QScrollArea,
                                QFrame, QProgressBar, QPushButton, QTreeView, QAbstractItemView,
                                QCheckBox, QHeaderView, QStyledItemDelegate, QToolButton, QSizePolicy,
-                               QFileIconProvider, QStyle, QMenu)
+                               QFileIconProvider, QMenu)
 
 from . import icons, tags
 from .theme import theme
 from .utils import (xdg_dirs, real_volumes, human_size, items_text, display_name, volume_for,
-                    COMPUTER_LOCATION, trash_files_dir)
+                    trash_files_dir)
 from .i18n import tr
 
 _icon_provider = None
@@ -116,6 +116,21 @@ class DriveCard(Card):
         kl.setStyleSheet(f"color: {theme.accent}; border: 1px solid {theme.accent}; border-radius: 8px;"
                          " padding: 0 6px; font-size: 11px;")
         top.addWidget(kl, 0, Qt.AlignVCenter)
+        dev = (vol or {}).get("device") or (part or {}).get("path") or ""
+        if dev.startswith("/dev/"):
+            from .usbwriter import usb_speed
+            mbps, uname = usb_speed(dev)
+            if mbps:
+                # как флешка подключена сейчас: USB 2.0 — медленно (оранжевый), USB 3 и выше — быстро (зелёный)
+                col_ = "#26a269" if mbps >= 5000 else ("#e66100" if mbps >= 480 else "#c01c28")
+                ul = QLabel(uname)
+                ul.setStyleSheet(f"color: {col_}; border: 1px solid {col_}; border-radius: 8px;"
+                                 " padding: 0 6px; font-size: 11px; font-weight: 500;")
+                tip = tr('Подключено как {0} ({1} Мбит/с).').format(uname, mbps)
+                if mbps < 5000:
+                    tip += " " + tr('Флешка USB 3 будет работать в несколько раз быстрее в синем разъёме USB 3.')
+                ul.setToolTip(tip)
+                top.addWidget(ul, 0, Qt.AlignVCenter)
         top.addStretch(1)
         col.addLayout(top)
         if vol is not None:

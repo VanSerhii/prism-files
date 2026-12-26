@@ -25,15 +25,15 @@
     </ul>
     <p xml:lang="ru">Prism Files — красивый файловый менеджер в духе Deepin и Проводника Windows. Интерфейс на 10 языках.</p>
   </description>
-  <launchable type="desktop-id">io.github.vanserhii.PrismFiles.desktop</launchable>
+  <launchable type="desktop-id">prism-files.desktop</launchable>
   <screenshots>
     <screenshot type="default">
       <caption>Light theme</caption>
-      <image>https://raw.githubusercontent.com/VanSerhii/prism-files/main/docs/screenshots/light.png</image>
+      <image>https://raw.githubusercontent.com/VanSerhii/prism-files/main/docs/screenshots/main-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Dark theme, dual pane</caption>
-      <image>https://raw.githubusercontent.com/VanSerhii/prism-files/main/docs/screenshots/dark.png</image>
+      <image>https://raw.githubusercontent.com/VanSerhii/prism-files/main/docs/screenshots/dual-dark.png</image>
     </screenshot>
   </screenshots>
   <categories><category>System</category><category>FileManager</category><category>Utility</category></categories>

@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/prism-files* dist/SHA256SUMS \
+          gh release create "${GITHUB_REF_NAME}" dist/prism-files* dist/wimboot-*-source.tar.gz dist/SHA256SUMS \
             --title "Prism Files ${GITHUB_REF_NAME#v}" --notes-file notes.md
       - uses: actions/upload-artifact@v6
         with:

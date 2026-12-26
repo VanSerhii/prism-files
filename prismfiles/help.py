@@ -9,7 +9,7 @@ import os
 from PySide6.QtCore import Qt, QUrl, QByteArray, QRectF, QSize
 from PySide6.QtGui import QPixmap, QPainter, QTextDocument, QColor, QFont
 from PySide6.QtWidgets import (QVBoxLayout, QHBoxLayout, QListWidget, QListWidgetItem, QTextBrowser, QLineEdit,
-                               QLabel, QWidget)
+                               QWidget)
 
 from . import icons
 from .theme import theme
@@ -228,8 +228,147 @@ def svg_themes():
     return 640, 220, s
 
 
+# ---- загрузочные флешки
+def _disc(x, y, r=20, col="{acc}"):
+    return (f'<circle cx="{x}" cy="{y}" r="{r}" fill="{col}"/>'
+            f'<circle cx="{x}" cy="{y}" r="{r * .62:.1f}" fill="#fff" opacity=".25"/>'
+            f'<circle cx="{x}" cy="{y}" r="{r * .2:.1f}" fill="{{card}}"/>')
+
+
+def _stick(x, y, w=150, h=64, col="{acc}"):
+    """Флешка лежит горизонтально: корпус и разъём справа."""
+    return (f'<rect x="{x + w}" y="{y + h * .22:.1f}" width="{h * .42:.1f}" height="{h * .56:.1f}" rx="3" '
+            f'fill="{{mut}}" opacity=".55"/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="{col}"/>')
+
+
+def _chip(x, y, text, col="{acc}", w=None):
+    w = w or 12 + 8.2 * len(text)
+    return (f'<rect x="{x}" y="{y}" width="{w:.0f}" height="22" rx="11" fill="{col}"/>'
+            f'<text x="{x + w / 2:.0f}" y="{y + 15.5}" text-anchor="middle" font-size="12" font-weight="bold" '
+            f'font-family="sans-serif" fill="#fff">{text}</text>')
+
+
+def _arrow(x1, y1, x2, y2, col="{mut}"):
+    import math
+    a = math.atan2(y2 - y1, x2 - x1)
+    hx1, hy1 = x2 - 11 * math.cos(a - .45), y2 - 11 * math.sin(a - .45)
+    hx2, hy2 = x2 - 11 * math.cos(a + .45), y2 - 11 * math.sin(a + .45)
+    return (f'<path d="M{x1} {y1} L{x2} {y2}" stroke="{col}" stroke-width="2.4" stroke-dasharray="5 5"/>'
+            f'<path d="M{hx1:.1f} {hy1:.1f} L{x2} {y2} L{hx2:.1f} {hy2:.1f}" fill="none" stroke="{col}" '
+            f'stroke-width="2.4" stroke-linecap="round"/>')
+
+
+SYS = ["#87cf3e", "#e95420", "#0078d4", "#51a2da", "#1793d1", "#a80030"]
+
+
+def svg_usbways():
+    """1 — один образ на всю флешку; 2 — несколько образов и меню выбора."""
+    s = '<rect x="10" y="10" width="620" height="250" rx="16" fill="{card}" stroke="{line}"/>'
+    s += '<line x1="320" y1="30" x2="320" y2="240" stroke="{line}" stroke-width="2"/>'
+    # обычная запись
+    s += _disc(80, 90, 28, SYS[2]) + _chip(52, 130, "ISO", "{mut}", 56)
+    s += _arrow(125, 90, 175, 90)
+    s += _stick(185, 62, 92, 56, SYS[2])
+    s += '<rect x="197" y="74" width="68" height="32" rx="6" fill="#fff" opacity=".28"/>'
+    s += _badge(36, 40, 1)
+    # мультизагрузка
+    s += _badge(346, 40, 2)
+    for i, c in enumerate(SYS[:4]):
+        s += _disc(378 + (i % 2) * 46, 70 + (i // 2) * 46, 18, c)
+    s += _arrow(450, 93, 488, 93)
+    s += _stick(495, 62, 92, 56, "{acc}")
+    for i, c in enumerate(SYS[:4]):
+        s += f'<rect x="{503 + i * 19}" y="74" width="15" height="32" rx="4" fill="{c}"/>'
+    s += '<rect x="356" y="160" width="250" height="84" rx="10" fill="#1e1e1e"/>'
+    for i, c in enumerate(SYS[:4]):
+        y = 170 + i * 17
+        if i == 1:
+            s += f'<rect x="362" y="{y - 2}" width="238" height="15" rx="4" fill="{{acc}}" opacity=".85"/>'
+        s += f'<rect x="370" y="{y + 1}" width="9" height="9" rx="2" fill="{c}"/>'
+        s += f'<rect x="386" y="{y + 3}" width="{120 + (i * 37) % 70}" height="5" rx="2.5" fill="#fff" opacity=".8"/>'
+    return 640, 270, s
+
+
+def svg_usblayout():
+    """Как устроена мультизагрузочная флешка: большой раздел с папкой iso и маленький — с загрузчиком."""
+    s = '<rect x="10" y="10" width="620" height="200" rx="16" fill="{card}" stroke="{line}"/>'
+    s += '<rect x="560" y="80" width="46" height="70" rx="6" fill="{mut}" opacity=".5"/>'
+    s += '<rect x="34" y="40" width="530" height="150" rx="22" fill="{bg}" stroke="{acc}" stroke-width="3"/>'
+    s += '<rect x="50" y="56" width="400" height="118" rx="12" fill="{acc}" opacity=".12" stroke="{acc}"/>'
+    s += _chip(62, 66, "exFAT", "{acc}")
+    s += _folder(70, 102, 56)
+    s += '<text x="98" y="160" text-anchor="middle" font-size="13" font-weight="bold" font-family="monospace" fill="{fg}">iso</text>'
+    for i, c in enumerate(SYS[:5]):
+        s += _disc(170 + i * 54, 122, 20, c)
+    s += _arrow(136, 122, 145, 122)
+    s += '<rect x="462" y="56" width="88" height="118" rx="12" fill="{ok}" opacity=".14" stroke="{ok}"/>'
+    s += _chip(486, 66, "FAT", "{ok}")
+    s += _chip(474, 104, "UEFI", "{ok}", 64)
+    s += _chip(474, 136, "BIOS", "{ok}", 64)
+    s += _badge(50, 56, 1) + _badge(462, 56, 2)
+    return 640, 220, s
+
+
+def svg_usbmenu():
+    """Меню при загрузке: выбор системы → Linux или установка Windows."""
+    s = '<rect x="10" y="10" width="620" height="260" rx="16" fill="{card}" stroke="{line}"/>'
+    s += '<rect x="30" y="30" width="290" height="220" rx="10" fill="#121212"/>'
+    rows = SYS[:5] + ["#777"]
+    for i, c in enumerate(rows):
+        y = 52 + i * 30
+        if i == 3:
+            s += f'<rect x="40" y="{y - 6}" width="270" height="26" rx="5" fill="{{acc}}"/>'
+        s += f'<rect x="52" y="{y}" width="14" height="14" rx="3" fill="{c}"/>'
+        s += f'<rect x="76" y="{y + 4}" width="{150 - (i * 23) % 60}" height="6" rx="3" fill="#fff" opacity=".85"/>'
+    s += '<rect x="52" y="232" width="70" height="5" rx="2.5" fill="#fff" opacity=".35"/>'
+    s += _arrow(330, 110, 392, 70) + _arrow(330, 160, 392, 196)
+    # Linux: рабочий стол
+    s += '<rect x="400" y="30" width="210" height="96" rx="10" fill="#87cf3e" opacity=".9"/>'
+    s += '<rect x="400" y="112" width="210" height="14" rx="0" fill="#000" opacity=".35"/>'
+    s += '<rect x="440" y="48" width="120" height="54" rx="6" fill="{card}"/>'
+    s += '<rect x="440" y="48" width="120" height="12" rx="6" fill="{line}"/>'
+    # Windows: синий экран установщика
+    s += '<rect x="400" y="150" width="210" height="100" rx="10" fill="#0067b8"/>'
+    s += '<rect x="440" y="170" width="130" height="62" rx="6" fill="#fff"/>'
+    s += '<rect x="452" y="184" width="70" height="7" rx="3.5" fill="#0067b8"/>'
+    s += '<rect x="452" y="198" width="100" height="5" rx="2.5" fill="{line}"/>'
+    s += '<rect x="520" y="214" width="40" height="12" rx="3" fill="#0067b8"/>'
+    s += _badge(30, 30, 1) + _badge(400, 30, 2) + _badge(400, 150, 3)
+    return 640, 280, s
+
+
+def svg_usbsteps():
+    """Порядок работы: подготовить → добавить образы → меню обновляется само → пробный запуск."""
+    s = '<rect x="10" y="10" width="620" height="170" rx="16" fill="{card}" stroke="{line}"/>'
+    xs = [24, 176, 328, 480]
+    for i, x in enumerate(xs):
+        s += f'<rect x="{x}" y="30" width="136" height="130" rx="12" fill="{{bg}}" stroke="{{line}}"/>'
+        s += _badge(x + 20, 50, i + 1)
+        if i < 3:
+            s += _arrow(x + 138, 95, x + 150, 95)
+    # 1 подготовить: флешка и молния
+    s += _stick(48, 80, 70, 36, "{red}")
+    s += '<path d="M86 84 L76 100 L86 100 L80 114 L96 94 L86 94 Z" fill="#fff"/>'
+    # 2 добавить: диск и плюс
+    s += _disc(232, 100, 26, SYS[0])
+    s += '<circle cx="262" cy="124" r="13" fill="{acc}"/><path d="M262 117 v14 M255 124 h14" stroke="#fff" stroke-width="3"/>'
+    # 3 автообновление: круговые стрелки и список
+    s += '<path d="M370 100 a26 26 0 1 1 8 19" fill="none" stroke="{ok}" stroke-width="4"/>'
+    s += '<path d="M366 112 L378 121 L382 107" fill="none" stroke="{ok}" stroke-width="4" stroke-linecap="round"/>'
+    for k in range(3):
+        s += f'<rect x="{386}" y="{88 + k * 9}" width="20" height="5" rx="2.5" fill="{{fg}}" opacity=".55"/>'
+    # 4 пробный запуск: монитор и play
+    s += '<rect x="510" y="72" width="80" height="54" rx="6" fill="{fg}" opacity=".85"/>'
+    s += '<rect x="540" y="128" width="20" height="10" fill="{fg}" opacity=".6"/>'
+    s += '<path d="M541 86 L541 112 L563 99 Z" fill="{acc}"/>'
+    return 640, 190, s
+
+
+
 SVGS = {"window": svg_window, "dual": svg_dual, "copy": svg_copy, "cloud": svg_cloud, "search": svg_search,
-        "preview": svg_preview, "themes": svg_themes}
+        "preview": svg_preview, "themes": svg_themes,
+        "usbways": svg_usbways, "usblayout": svg_usblayout, "usbmenu": svg_usbmenu, "usbsteps": svg_usbsteps}
 
 
 def render_svg(name, width):

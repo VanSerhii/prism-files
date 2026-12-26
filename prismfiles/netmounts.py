@@ -76,16 +76,18 @@ def has_backend(rtype):
 _UA = "Mozilla/5.0 (X11; Linux x86_64) PrismFiles/1.0"
 
 
-def _fetch(url, path, errors):
-    """Скачать файл: curl → wget → Python (с нормальным User-Agent: на «Python-urllib» сайт отвечает 403)."""
+def _fetch(url, path, errors, min_size=1024):
+    """Скачать файл: curl → wget → Python (с нормальным User-Agent: на «Python-urllib» сайт отвечает 403).
+    min_size — меньше скольких байт считать ответ пустым (для маленьких файлов вроде контрольных сумм — 1)."""
     for cmd in (["curl", "-fsSL", "--retry", "2", "-A", _UA, "-o", path, url],
                 ["wget", "-q", "-U", _UA, "-O", path, url]):
         if shutil.which(cmd[0]):
             try:
                 r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
-                if r.returncode == 0 and os.path.getsize(path) > 1024:
+                if r.returncode == 0 and os.path.getsize(path) >= min_size:
                     return True
-                errors.append(f"{cmd[0]}: {(r.stderr or '').strip()[-200:] or r.returncode}")
+                errors.append(f"{cmd[0]}: " + ((r.stderr or '').strip()[-200:] or
+                                               (tr('слишком мало данных') if r.returncode == 0 else str(r.returncode))))
             except Exception as e:  # noqa
                 errors.append(f"{cmd[0]}: {e}")
     try:
@@ -93,7 +95,10 @@ def _fetch(url, path, errors):
         req = urllib.request.Request(url, headers={"User-Agent": _UA})
         with urllib.request.urlopen(req, timeout=120) as r, open(path, "wb") as f:
             shutil.copyfileobj(r, f)
-        return os.path.getsize(path) > 1024
+        if os.path.getsize(path) >= min_size:
+            return True
+        errors.append("python: " + tr('слишком мало данных'))
+        return False
     except Exception as e:  # noqa
         errors.append(str(e))
         return False
@@ -126,7 +131,6 @@ def download_rclone():
     """Скачать официальный rclone с rclone.org в папку программы (без sudo). Возвращает None или текст ошибки."""
     import platform
     import tempfile
-    import urllib.request
     import zipfile
     arch = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64",
             "armv7l": "arm-v7", "i686": "386", "i386": "386"}.get(platform.machine().lower())
@@ -184,9 +188,10 @@ def load_google_key():
 
 def save_google_key(client_id, client_secret):
     os.makedirs(DATA_DIR, exist_ok=True)
-    with open(GOOGLE_KEY_USER, "w", encoding="utf-8") as f:
+    fd = os.open(GOOGLE_KEY_USER, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)   # сразу только для владельца
+    os.fchmod(fd, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({"client_id": client_id, "client_secret": client_secret}, f)
-    os.chmod(GOOGLE_KEY_USER, 0o600)
 
 
 # у этих сервисов есть своя корзина: удалённое через rclone попадает туда, и его можно вернуть на сайте
@@ -539,8 +544,11 @@ def mount_job(place, parent=None):
                         f"rclone-{safe_name(place['name'])}.log")
     try:
         os.makedirs(os.path.dirname(logf), exist_ok=True)
-        open(logf, "w").close()
-        args += ["--log-file", logf, "--log-level", "NOTICE"]
+        os.chmod(os.path.dirname(logf), 0o700)
+        os.close(os.open(logf, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600))
+        os.chmod(logf, 0o600)
+        # только ошибки: на уровне NOTICE rclone пишет имена файлов с диска, им здесь не место
+        args += ["--log-file", logf, "--log-level", "ERROR"]
     except OSError:
         logf = None
     job = RcloneJob(args, parent)
@@ -552,6 +560,11 @@ def mount_job(place, parent=None):
 
 def unmount(place):
     err = ""
+    try:     # журнал подключения больше не нужен
+        os.remove(os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "prism-files",
+                               f"rclone-{safe_name(place['name'])}.log"))
+    except OSError:
+        pass
     for cmd in (["fusermount3", "-u", place["mount"]], ["fusermount", "-u", place["mount"]],
                 ["umount", place["mount"]]):
         if not shutil.which(cmd[0]):

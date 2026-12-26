@@ -9,8 +9,8 @@ import shutil
 import subprocess
 import urllib.parse
 
-from PySide6.QtCore import Qt, Signal, QThread, QObject, QProcess, QSize, QByteArray, QRectF
-from PySide6.QtGui import QIcon, QPixmap, QPainter
+from PySide6.QtCore import Qt, Signal, QThread, QObject, QProcess, QByteArray, QRectF
+from PySide6.QtGui import QPixmap, QPainter
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (QScrollArea, QFrame, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
                                QPushButton, QLineEdit, QFormLayout, QCheckBox)

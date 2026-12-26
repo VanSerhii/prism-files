@@ -453,14 +453,17 @@ QPushButton#Danger:hover {{ background: #c01c28; }}
 #DriveCard {{ background: {c['base']}; border: 1px solid {c['border']}; }}
 #DriveCard:hover {{ border-color: {acc}; background: {self.rgba(acc, 0.06)}; }}
 #DriveName {{ font-weight: 500; font-size: 14px; color: {c['text']}; }}
-#SettingsNav {{ background: {c['sidebar']}; border: none; border-right: 1px solid {c['border']}; padding: 10px 6px; }}
-#SettingsNav::item {{ padding: 9px 10px; border-radius: 8px; margin: 1px 2px; color: {c['text']}; }}
+#SettingsSide {{ background: {c['sidebar']}; border: none; border-right: 1px solid {c['border']}; }}
+#SettingsNav {{ background: transparent; border: none; padding: 2px 0; font-size: 14px; }}
+#SettingsNav::item {{ padding: 6px 8px; border-radius: 10px; margin: 1px 0; color: {c['text']}; }}
+#HeroTitle {{ font-size: 22px; font-weight: 600; color: {c['text']}; }}
 #SettingsNav::item:hover {{ background: {c['hover']}; }}
 #SettingsNav::item:selected {{ background: {sel}; color: {c['text']}; }}
 #PrefGroupTitle {{ font-weight: 500; color: {c['text']}; padding-left: 4px; }}
 #PrefCard {{ background: {c['base']}; border: 1px solid {c['border']}; border-radius: 12px; }}
 #PrefSep {{ background: {c['border']}; border: none; margin: 0 14px; }}
-#PrefTitle {{ color: {c['text']}; }}
+#PrefTitle {{ color: {c['text']}; font-size: 14px; }}
+#PrefGroupTitle {{ font-size: 14px; }}
 QPushButton#KeyCap {{ font-family: monospace; font-weight: 500; padding: 4px 12px; border-radius: 7px;
     background: {c['bar_bg']}; border: 1px solid {c['border']}; border-bottom-width: 2px; color: {c['text']}; }}
 QPushButton#KeyCap:hover {{ border-color: {theme_accent}; }}

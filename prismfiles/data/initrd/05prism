@@ -1,0 +1,31 @@
+#!/bin/sh
+# Prism Files: находит ISO на разделе exFAT мультизагрузочной флешки (в initrd нет драйвера exFAT)
+# и передаёт casper раздел и смещение образа — дальше casper подключает его сам (LIVEMEDIA_OFFSET).
+PREREQ=""
+case "$1" in prereqs) echo "$PREREQ"; exit 0 ;; esac
+grep -q prism_uuid= /proc/cmdline || exit 0
+echo "Prism Files: looking for the ISO image on the USB stick..."
+modprobe dm_mod >/dev/null 2>&1     # если образ лежит кусками, он собирается через device-mapper
+out=$(/prism/prismloop --cmdline --print)
+if [ -n "$out" ]; then
+  set -- $out
+  echo "Prism Files: found on $1 at offset $2"
+  echo "export LIVEMEDIA=$1" >> /conf/param.conf
+  echo "export LIVEMEDIA_OFFSET=$2" >> /conf/param.conf
+else
+  echo "Prism Files: the ISO image was not found. Try another USB port."
+  sleep 60
+fi
+# хранилище изменений: файл ext4 на exFAT подключается как диск, casper находит его по метке «writable»
+if grep -q prism_persist= /proc/cmdline; then
+  pdev=$(/prism/prismloop --persist)
+  if [ -b "$pdev" ]; then
+    mkdir -p /dev/disk/by-label
+    ln -sf "$pdev" /dev/disk/by-label/writable
+    echo "Prism Files: changes are saved to the storage file ($pdev)"
+  else
+    echo "Prism Files: the storage file was not found - changes will not be saved."
+    sleep 5
+  fi
+fi
+exit 0

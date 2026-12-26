@@ -2,14 +2,15 @@
 # Prism Files — Copyright (C) 2026 VanSerhii (https://github.com/VanSerhii). See LICENSE and NOTICE.
 """Панель предпросмотра (справа) и быстрый просмотр по пробелу."""
 import os
+import shutil
 import stat
 import time
 import pwd
 
-from PySide6.QtCore import Qt, Signal, QThread, QSize, QTimer, QFileInfo
-from PySide6.QtGui import QPixmap, QImageReader, QFont, QColor, QPainter, QIcon
+from PySide6.QtCore import Qt, Signal, QThread, QSize, QFileInfo
+from PySide6.QtGui import QPixmap, QImageReader, QFont
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QScrollArea, QFrame,
-                               QPlainTextEdit, QGridLayout, QPushButton, QDialog, QToolButton,
+                               QPlainTextEdit, QGridLayout, QPushButton, QToolButton,
                                QSizePolicy, QStackedWidget)
 
 from . import icons, tags, thumbnails
@@ -38,7 +39,8 @@ def read_text(path, limit=64 * 1024):
             data = f.read(limit)
         if b"\0" in data[:4096]:
             return None
-        return data.decode("utf-8", errors="replace")
+        from . import textenc
+        return textenc.decode(data)        # UTF-8 или старая кодировка (Readme из Windows/DOS в cp1251, cp866…)
     except OSError:
         return None
 
@@ -175,6 +177,26 @@ class PreviewPanel(QFrame):
         self.visual.addWidget(self.image)
         self.visual.addWidget(self.text)
         lay.addWidget(self.visual)
+        # листание страниц PDF и документов Office прямо в панели
+        self.pager = QWidget()
+        pl = QHBoxLayout(self.pager)
+        pl.setContentsMargins(0, 0, 0, 0)
+        self.pg_prev = QPushButton("◀")
+        self.pg_prev.setFixedWidth(36)
+        self.pg_next = QPushButton("▶")
+        self.pg_next.setFixedWidth(36)
+        self.pg_lbl = QLabel()
+        self.pg_lbl.setAlignment(Qt.AlignCenter)
+        self.pg_lbl.setObjectName("Muted")
+        pl.addWidget(self.pg_prev)
+        pl.addWidget(self.pg_lbl, 1)
+        pl.addWidget(self.pg_next)
+        self.pg_prev.clicked.connect(lambda: self._doc_page(-1))
+        self.pg_next.clicked.connect(lambda: self._doc_page(1))
+        self.pager.hide()
+        lay.addWidget(self.pager)
+        self._doc = None          # (pdf, страница, всего)
+        self._tok = 0
         from . import media
         self.player = media.make(self, show_video=True, win=None)
         self.player.hide()
@@ -226,6 +248,20 @@ class PreviewPanel(QFrame):
         self.grid.setVerticalSpacing(6)
         self.grid.setColumnStretch(1, 1)
         lay.addLayout(self.grid)
+
+        # содержимое архива: миниатюры картинок внутри и первые файлы
+        self.strip = QWidget()
+        self.strip_lay = QGridLayout(self.strip)
+        self.strip_lay.setContentsMargins(0, 0, 0, 0)
+        self.strip_lay.setSpacing(6)
+        self.strip.hide()
+        lay.addWidget(self.strip)
+        self.arch_list = QLabel()
+        self.arch_list.setObjectName("Muted")
+        self.arch_list.setWordWrap(True)
+        self.arch_list.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.arch_list.hide()
+        lay.addWidget(self.arch_list)
 
         self.open_btn = QPushButton(tr('Открыть'))
         self.open_btn.setObjectName("Primary")
@@ -285,6 +321,11 @@ class PreviewPanel(QFrame):
             self.player.video.setVisible(True)
 
     def _show_info(self, location, count):
+        self._tok += 1
+        self._doc = None
+        self.pager.hide()
+        self.strip.hide()
+        self.arch_list.hide()
         self._update_note()
         if self.size_thread is not None:
             self.size_thread.stop()
@@ -381,6 +422,96 @@ class PreviewPanel(QFrame):
         if os.path.islink(p):
             self._row(tr('Ссылка на'), os.readlink(p))
         self._row(tr('Папка'), os.path.dirname(p))
+        if not is_dir and not slow:
+            self._extras(p, shown)
+
+    # ---- дополнительно: страницы документов, сведения о медиа, содержимое архивов ----
+    def _later(self, fn, cb):
+        from .utils import run_async
+        tok = self._tok
+
+        def done(res):
+            if tok == self._tok:
+                try:
+                    cb(res)
+                except RuntimeError:
+                    pass
+        run_async(fn, done)
+
+    def _extras(self, p, shown):
+        from . import quicklook as ql, media
+        low = p.lower()
+        if low.endswith(".pdf") and shutil.which("pdftoppm"):
+            self._later(lambda: ql.pdf_pages(p), lambda n: self._doc_start(p, n))
+        elif low.endswith(ql.OFFICE_EXT) and ql.soffice() and shutil.which("pdftoppm"):
+            self.pg_lbl.setText(tr('Готовлю просмотр документа…'))
+            self.pg_prev.setEnabled(False)
+            self.pg_next.setEnabled(False)
+            self.pager.show()
+            self._later(lambda: (lambda pdf: (pdf, ql.pdf_pages(pdf)) if pdf else None)(ql.office_to_pdf(p)),
+                        lambda r: self._doc_start(r[0], r[1]) if r else self.pager.hide())
+        elif media.is_media(p):
+            self._later(lambda: ql.probe_media(p), self._media_rows)
+        elif low.endswith(ql.ARCHIVE_EXT) and not low.endswith(ql.OFFICE_EXT):
+            self._later(lambda: (ql.list_archive(p, 200), ql.archive_images(p)), self._archive)
+
+    def _doc_start(self, pdf, total):
+        self._doc = (pdf, 1, max(1, int(total or 1)))
+        self._doc_render()
+
+    def _doc_page(self, step):
+        if not self._doc:
+            return
+        pdf, page, total = self._doc
+        page = max(1, min(total, page + step))
+        if page != self._doc[1]:
+            self._doc = (pdf, page, total)
+            self._doc_render()
+
+    def _doc_render(self):
+        from . import quicklook as ql
+        pdf, page, total = self._doc
+        self.pg_lbl.setText(tr('Страница {0} из {1}').format(page, total))
+        self.pg_prev.setEnabled(page > 1)
+        self.pg_next.setEnabled(page < total)
+        self.pager.setVisible(True)
+        w = max(320, self.width() * 2)
+        self._later(lambda: ql.pdf_page(pdf, page, w), self._doc_image)
+
+    def _doc_image(self, img):
+        if img is not None and not img.isNull():
+            pm = QPixmap.fromImage(img)
+            self.visual.setCurrentWidget(self.image)
+            self._set_pixmap(pm)
+
+    def _media_rows(self, info):
+        for k, v in (info or {}).items():
+            self._row(k, v)
+
+    def _archive(self, res):
+        if not res:
+            return
+        (items, n), imgs = res
+        files = [(a, b) for a, b in items if b is not None]
+        total = sum(b for _a, b in files)
+        self._row(tr('Внутри'), tr('{0} · {1} без сжатия').format(items_text(n), human_size(total)))
+        while self.strip_lay.count():
+            w = self.strip_lay.takeAt(0).widget()
+            if w is not None:
+                w.deleteLater()
+        for i, img in enumerate(imgs[:6]):
+            lb = QLabel()
+            lb.setPixmap(QPixmap.fromImage(img).scaled(96, 96, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            lb.setAlignment(Qt.AlignCenter)
+            lb.setFixedSize(100, 100)
+            lb.setStyleSheet("background: rgba(127,127,127,0.12); border-radius: 8px;")
+            self.strip_lay.addWidget(lb, i // 3, i % 3)
+        self.strip.setVisible(bool(imgs))
+        names = [a for a, _b in items[:12]]
+        if names:
+            more = n - len(names)
+            self.arch_list.setText("\n".join(names) + (("\n" + tr('…и ещё {0}').format(more)) if more > 0 else ""))
+            self.arch_list.show()
 
     def _tags_changed(self):
         self.tag_chips.set_paths(self.paths)

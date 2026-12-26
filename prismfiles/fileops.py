@@ -13,8 +13,8 @@ import zipfile
 from datetime import datetime
 
 from PySide6.QtCore import QObject, QThread, Signal, Qt, QMimeData, QUrl, QTimer
-from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton,
-                               QCheckBox, QApplication, QMessageBox)
+from PySide6.QtWidgets import (QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
+                               QCheckBox, QApplication)
 
 from .utils import human_size, unique_name, trash_dir, items_text
 from . import tags

@@ -5,7 +5,6 @@
 Нужен модуль Qt Multimedia (пакет PySide6-Addons, около 60 МБ). Его нет в базовой установке —
 кнопка «Установить проигрыватель» скачивает ту же проверенную версию, что и остальной Qt.
 """
-import os
 import subprocess
 import sys
 
@@ -86,6 +85,20 @@ class InstallPrompt(QWidget):
         install_player(done)
 
 
+class SeekSlider(QSlider):
+    """Ползунок, который по щелчку прыгает в место щелчка (а не на шаг)."""
+    clickedTo = Signal(int)
+
+    def mousePressEvent(self, e):
+        if e.button() == Qt.LeftButton and self.maximum() > 0:
+            from PySide6.QtWidgets import QStyle
+            x = e.position().x()
+            v = QStyle.sliderValueFromPosition(self.minimum(), self.maximum(), int(x), max(1, self.width()))
+            self.setValue(v)
+            self.clickedTo.emit(v)
+        super().mousePressEvent(e)
+
+
 class Player(QWidget):
     """Видео (если есть картинка) и полоса управления: ▶/⏸, перемотка, время, громкость."""
     playing = Signal(bool)
@@ -113,10 +126,21 @@ class Player(QWidget):
         self.play_b.setToolTip(tr('Воспроизвести / пауза (пробел — закрыть просмотр)'))
         self.play_b.clicked.connect(self.toggle)
         bar.addWidget(self.play_b)
-        self.pos = QSlider(Qt.Horizontal)
+        back = QToolButton()
+        back.setText("−10")
+        back.setToolTip(tr('Назад на 10 секунд (←)'))
+        back.clicked.connect(lambda: self.skip(-10000))
+        bar.addWidget(back)
+        self.pos = SeekSlider(Qt.Horizontal)
         self.pos.setRange(0, 0)
         self.pos.sliderMoved.connect(self.player.setPosition)
+        self.pos.clickedTo.connect(self.player.setPosition)
         bar.addWidget(self.pos, 1)
+        fwd = QToolButton()
+        fwd.setText("+10")
+        fwd.setToolTip(tr('Вперёд на 10 секунд (→)'))
+        fwd.clicked.connect(lambda: self.skip(10000))
+        bar.addWidget(fwd)
         self.time = QLabel("0:00")
         self.time.setObjectName("Muted")
         bar.addWidget(self.time)
@@ -127,6 +151,11 @@ class Player(QWidget):
         self.vol.setToolTip(tr('Громкость'))
         self.vol.valueChanged.connect(lambda v: self.audio.setVolume(v / 100))
         bar.addWidget(self.vol)
+        self.speed = QToolButton()
+        self.speed.setText("1×")
+        self.speed.setToolTip(tr('Скорость воспроизведения'))
+        self.speed.clicked.connect(self._next_speed)
+        bar.addWidget(self.speed)
         lay.addLayout(bar)
         self.player.durationChanged.connect(lambda d: (self.pos.setRange(0, d), self._time()))
         self.player.positionChanged.connect(self._pos)
@@ -138,6 +167,25 @@ class Player(QWidget):
             self.video.setVisible(is_video(path))
         if autoplay:
             self.player.play()
+
+    def skip(self, ms):
+        d = self.player.duration()
+        self.player.setPosition(max(0, min(d or 0, self.player.position() + ms)))
+
+    def _next_speed(self):
+        rates = (1.0, 1.25, 1.5, 2.0, 0.75)
+        cur = self.player.playbackRate()
+        nxt = rates[(min(range(len(rates)), key=lambda i: abs(rates[i] - cur)) + 1) % len(rates)]
+        self.player.setPlaybackRate(nxt)
+        self.speed.setText(f"{nxt:g}×")
+
+    def keyPressEvent(self, e):
+        if e.key() == Qt.Key_Left:
+            self.skip(-5000)
+        elif e.key() == Qt.Key_Right:
+            self.skip(5000)
+        else:
+            super().keyPressEvent(e)
 
     def toggle(self):
         if self.player.playbackState() == QMediaPlayer.PlayingState:

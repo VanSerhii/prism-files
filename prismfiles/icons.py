@@ -69,7 +69,8 @@ _P = {
     "open": '<path d="M14 3h7v7M10 14L21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
     "folder": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     "disc": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 6.5a5.5 5.5 0 0 0-5.5 5.5"/>',
-    "windows": '<path d="M4 6l7-1v6.5H4zM13 4.7L20 4v7.5h-7zM4 12.5h7V19l-7-1zM13 12.5h7V20l-7-1z"/>',
+    # «установщик системы»: окно со стрелкой. Не логотип Windows — чужие логотипы в программе не рисуются
+    "windows": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M12 11v6M9 14l3 3 3-3"/>',
     "check": '<path d="M20 6L9 17l-5-5"/>',
     "chevron-down": '<path d="M6 9l6 6 6-6"/>',
     "keyboard": '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h0M10 10h0M14 10h0M18 10h0M8 14h8"/>',
@@ -108,6 +109,32 @@ def svg_icon(name, color=None, size=20):
         p = QPainter(pm)
         p.setRenderHint(QPainter.Antialiasing)
         renderer.render(p, QRectF(0, 0, size * scale, size * scale))
+        p.end()
+        pm.setDevicePixelRatio(scale)
+        icon.addPixmap(pm)
+    _cache[key] = icon
+    return icon
+
+
+def tile_icon(name, color, size=22):
+    """Значок раздела настроек: белый рисунок на цветной скруглённой плитке (как в «Параметрах» GNOME)."""
+    from PySide6.QtGui import QColor
+    key = ("tile", name, color, size)
+    if key in _cache:
+        return _cache[key]
+    glyph = svg_icon(name, "#ffffff", size)
+    icon = QIcon()
+    for scale in (1, 2):
+        pm = QPixmap(QSize(size * scale, size * scale))
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(color))
+        p.drawRoundedRect(QRectF(0, 0, size * scale, size * scale), 6 * scale, 6 * scale)
+        inner = int(size * scale * 0.64)
+        off = (size * scale - inner) // 2
+        p.drawPixmap(off, off, glyph.pixmap(QSize(inner, inner)))
         p.end()
         pm.setDevicePixelRatio(scale)
         icon.addPixmap(pm)

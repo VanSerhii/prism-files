@@ -59,8 +59,9 @@ class CompareFilesDialog(CsdDialog):
 
     @staticmethod
     def _lines(p):
-        with open(p, encoding="utf-8", errors="replace") as f:
-            return f.read().splitlines()[:MAX_LINES]
+        from . import textenc
+        with open(p, "rb") as f:
+            return textenc.decode(f.read()).splitlines()[:MAX_LINES]
 
     def _text_view(self):
         la, lb = self._lines(self.a), self._lines(self.b)

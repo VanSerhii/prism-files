@@ -10,15 +10,15 @@ import time
 
 from PySide6.QtCore import Qt, QSize, Signal
 from PySide6.QtGui import QIcon, QBrush, QColor
-from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QLineEdit,
+from PySide6.QtWidgets import (QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QLineEdit,
                                QPushButton, QCheckBox, QComboBox, QListWidget, QListWidgetItem,
                                QTabWidget, QWidget, QSpinBox, QTreeWidget, QTreeWidgetItem, QDialogButtonBox,
-                               QMessageBox, QGroupBox, QRadioButton, QButtonGroup, QHeaderView,
+                               QRadioButton, QButtonGroup, QHeaderView,
                                QSlider, QScrollArea, QFrame, QToolButton, QStackedWidget)
 
 from . import icons, tags
 from .preview import FolderSizeThread, perm_string, owner_name, big_icon, TagChips
-from .theme import ACCENTS, theme
+from .theme import theme
 from .i18n import tr
 from . import csd
 from .csd import CsdDialog
@@ -738,8 +738,8 @@ class ColorChips(QWidget):
             b = QRadioButton()
             b.setToolTip(tip)
             if col is None:
-                bg = (f"qconicalgradient(cx:0.5, cy:0.5, angle:0, stop:0 #3b82f6, stop:0.25 #30a46c, "
-                      f"stop:0.5 #f5b301, stop:0.75 #e5484d, stop:1 #3b82f6)")
+                bg = ("qconicalgradient(cx:0.5, cy:0.5, angle:0, stop:0 #3b82f6, stop:0.25 #30a46c, "
+                      "stop:0.5 #f5b301, stop:0.75 #e5484d, stop:1 #3b82f6)")
             else:
                 bg = col
             b.setStyleSheet(
@@ -914,6 +914,8 @@ class PrefGroup(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(6)
+        self.title = title or ""
+        self.entries = []          # (разделитель, строка, текст для поиска) — для поиска в настройках
         if title:
             t = QLabel(title)
             t.setObjectName("PrefGroupTitle")
@@ -931,12 +933,28 @@ class PrefGroup(QWidget):
             line.setObjectName("PrefSep")
             line.setFixedHeight(1)
             self.rows.addWidget(line)
+            return line
+        return None
+
+    def filter(self, query, show_all=False):
+        """Показать только строки, где есть искомое слово; вернуть, осталось ли что-то видно."""
+        q = query.lower()
+        any_shown = False
+        for sep, row, text in self.entries:
+            ok = show_all or not q or q in text or q in self.title.lower()
+            row.setVisible(ok)
+            if sep is not None:
+                sep.setVisible(ok and any_shown)
+            any_shown = any_shown or ok
+        self.setVisible(any_shown)
+        return any_shown
 
     def add_row(self, title, subtitle=None, widget=None, stretch_widget=False, below=False):
         """below=True — широкий элемент (ряд цветов) ставится под подписью, а не справа от неё,
         чтобы строка не вылезала за край окна."""
-        self._sep()
+        sep = self._sep()
         row = QWidget()
+        self.entries.append((sep, row, (title + " " + (subtitle or "")).lower()))
         h = QHBoxLayout() if below else QHBoxLayout(row)
         if below:
             outer = QVBoxLayout(row)
@@ -976,13 +994,102 @@ class PrefGroup(QWidget):
         self.rows.addWidget(row)
         return row
 
-    def add_widget(self, widget):
-        self._sep()
+    def add_widget(self, widget, keywords=""):
+        sep = self._sep()
         box = QWidget()
+        self.entries.append((sep, box, keywords.lower()))
         v = QVBoxLayout(box)
         v.setContentsMargins(14, 12, 14, 12)
         v.addWidget(widget)
         self.rows.addWidget(box)
+
+
+def _dir_size(path, limit=20000):
+    """Размер папки (быстро: не больше limit файлов)."""
+    total, n = 0, 0
+    for root, _dirs, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(root, f)).st_size
+            except OSError:
+                pass
+            n += 1
+            if n >= limit:
+                return total
+    return total
+
+
+class SettingsHero(QFrame):
+    """Шапка раздела настроек: цветная плитка, название, пояснение и «схема» — настоящие данные этого
+    компьютера (карточки с числами или цепочка «система → сеанс → …»)."""
+
+    def __init__(self, color, icon, title, desc, facts=(), flow=(), parent=None):
+        super().__init__(parent)
+        self.setObjectName("SettingsHero")
+        c = QColor(color)
+        r, g, b = c.red(), c.green(), c.blue()
+        self.setStyleSheet(
+            f"#SettingsHero {{ border-radius: 16px; border: 1px solid rgba({r},{g},{b},0.35); "
+            f"background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 rgba({r},{g},{b},0.26), "
+            f"stop:1 rgba({r},{g},{b},0.05)); }}"
+            f"#HeroFact {{ border-radius: 10px; background: rgba({r},{g},{b},0.14); }}"
+            f"#HeroValue {{ font-size: 16px; font-weight: 600; }}"
+            f"#HeroFlow {{ border-radius: 9px; padding: 4px 10px; background: rgba({r},{g},{b},0.16); }}"
+            f"#HeroArrow {{ color: rgba({r},{g},{b},0.9); font-weight: 600; }}")
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(20, 18, 20, 18)
+        outer.setSpacing(14)
+        top = QHBoxLayout()
+        top.setSpacing(16)
+        pic = QLabel()
+        pic.setPixmap(icons.tile_icon(icon, color, 52).pixmap(QSize(52, 52)))
+        pic.setFixedSize(52, 52)
+        top.addWidget(pic, 0, Qt.AlignTop)
+        texts = QVBoxLayout()
+        texts.setSpacing(4)
+        t = QLabel(title)
+        t.setObjectName("HeroTitle")
+        texts.addWidget(t)
+        d = QLabel(desc)
+        d.setObjectName("Muted")
+        d.setWordWrap(True)
+        texts.addWidget(d)
+        top.addLayout(texts, 1)
+        outer.addLayout(top)
+        self.fact_labels = []
+        if facts:
+            row = QHBoxLayout()
+            row.setSpacing(10)
+            for caption, value in facts:
+                card = QFrame()
+                card.setObjectName("HeroFact")
+                v = QVBoxLayout(card)
+                v.setContentsMargins(12, 8, 12, 8)
+                v.setSpacing(0)
+                val = QLabel(str(value))
+                val.setObjectName("HeroValue")
+                val.setWordWrap(True)          # в узком окне переносится, а не обрезается
+                cap = QLabel(caption)
+                cap.setObjectName("Muted")
+                cap.setWordWrap(True)
+                v.addWidget(val)
+                v.addWidget(cap)
+                row.addWidget(card, 1)
+                self.fact_labels.append(val)
+            outer.addLayout(row)
+        if flow:
+            row = QHBoxLayout()
+            row.setSpacing(6)
+            for i, step in enumerate(flow):
+                if i:
+                    a = QLabel("→")
+                    a.setObjectName("HeroArrow")
+                    row.addWidget(a)
+                s = QLabel(step)
+                s.setObjectName("HeroFlow")
+                row.addWidget(s)
+            row.addStretch()
+            outer.addLayout(row)
 
 
 class SettingsDialog(CsdDialog):
@@ -1005,13 +1112,32 @@ class SettingsDialog(CsdDialog):
         outer.setContentsMargins(1, 0, 1, 1)
         outer.setSpacing(0)
 
+        side = QFrame()
+        side.setObjectName("SettingsSide")
+        side.setFixedWidth(270)
+        sv = QVBoxLayout(side)
+        sv.setContentsMargins(10, 12, 10, 10)
+        sv.setSpacing(8)
+        self.search = QLineEdit()
+        self.search.setObjectName("SettingsSearch")
+        self.search.setPlaceholderText(tr('Поиск в настройках'))
+        self.search.setClearButtonEnabled(True)
+        self.search.addAction(icons.svg_icon("search"), QLineEdit.LeadingPosition)
+        self.search.textChanged.connect(self._filter)
+        sv.addWidget(self.search)
         self.nav = QListWidget()
         self.nav.setObjectName("SettingsNav")
-        self.nav.setFixedWidth(240)
         self.nav.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.nav.setTextElideMode(Qt.ElideRight)
-        self.nav.setIconSize(QSize(18, 18))
-        outer.addWidget(self.nav)
+        self.nav.setIconSize(QSize(26, 26))
+        sv.addWidget(self.nav, 1)
+        self.nothing = QLabel(tr('Ничего не найдено'))
+        self.nothing.setObjectName("Muted")
+        self.nothing.setAlignment(Qt.AlignCenter)
+        self.nothing.hide()
+        sv.addWidget(self.nothing)
+        outer.addWidget(side)
+        self._page_info = []        # (пункт списка, название, слова для поиска, группы настроек)
         right = QVBoxLayout()
         right.setContentsMargins(0, 0, 0, 0)
         right.setSpacing(0)
@@ -1020,14 +1146,12 @@ class SettingsDialog(CsdDialog):
         right.addWidget(self.pages, 1)
         self.nav.currentRowChanged.connect(self.pages.setCurrentIndex)
 
-        def page(title, icon):
+        def page(title, icon, color, desc, facts=(), flow=(), keywords=""):
             w = QWidget()
             v = QVBoxLayout(w)
             v.setContentsMargins(28, 22, 28, 22)
             v.setSpacing(22)
-            h = QLabel(title)
-            h.setObjectName("PageTitle")
-            v.addWidget(h)
+            v.addWidget(SettingsHero(color, icon, title, desc, facts, flow))
             sc = QScrollArea()
             sc.setWidgetResizable(True)
             sc.setFrameShape(QFrame.NoFrame)
@@ -1035,14 +1159,30 @@ class SettingsDialog(CsdDialog):
             sc.setWidget(w)
             w.setAutoFillBackground(False)
             self.pages.addWidget(sc)
-            QListWidgetItem(icons.svg_icon(icon), title, self.nav)
+            item = QListWidgetItem(icons.tile_icon(icon, color, 26), title, self.nav)
+            item.setSizeHint(QSize(0, 44))
+            self._page_info.append((item, title, (title + " " + desc + " " + keywords).lower(), w))
             return v
 
         from .utils import detect_distro
         from .i18n import LANGUAGES, system_language
 
+        def yes_no(flag, yes, no):
+            return yes if flag else no
+
+        from .theme import THEMES
+        names = dict(LANGUAGES)
+        lang_name = names.get(self.s.get("language", "auto"), names.get(system_language(), "English"))
+        theme_key = self.s.get("theme", "auto")
+        theme_name = tr('Авто') if theme_key == "auto" else THEMES[theme_key][0] if theme_key in THEMES \
+            else theme_key
+
         # ---------- Оформление ----------
-        v = page(tr('Оформление'), "sun")
+        v = page(tr('Оформление'), "palette", "#9141ac",
+                 tr('Язык, тема, цвета и прозрачность. Изменения видны сразу, пока окно настроек открыто.'),
+                 facts=[(tr('Язык:').rstrip(':'), lang_name), (tr('Тема:').rstrip(':'), theme_name),
+                        (tr('Прозрачность окна:').rstrip(':'), f"{int(self.s.get('window_opacity', 1.0) * 100)}%")],
+                 keywords="theme color colour accent language opacity")
         g = PrefGroup()
         from .flags import flag_icon
         self.lang = QComboBox()
@@ -1066,7 +1206,7 @@ class SettingsDialog(CsdDialog):
         g = PrefGroup(tr('Тема:').rstrip(':'))
         self.theme_picker = ThemePicker(self.s.get("theme", "auto"), self._skin_value())
         self.theme_picker.changed.connect(self._theme_changed)
-        g.add_widget(self.theme_picker)
+        g.add_widget(self.theme_picker, tr('Тема:') + " theme dark light")
         v.addWidget(g)
 
         g = PrefGroup()
@@ -1090,7 +1230,15 @@ class SettingsDialog(CsdDialog):
         v.addStretch()
 
         # ---------- Поведение ----------
-        v = page(tr('Поведение'), "settings")
+        thumbs_dir = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "thumbnails")
+        v = page(tr('Поведение'), "settings", "#3584e4",
+                 tr('Что показывать в папках, как запускаться и о чём спрашивать.'),
+                 facts=[(tr('Миниатюры занимают'), human_size(_dir_size(thumbs_dir))),
+                        (tr('Скрытые файлы'), yes_no(self.s.get("show_hidden", False), tr('показываются'),
+                                                     tr('скрыты'))),
+                        (tr('Вкладки при запуске'), yes_no(self.s.get("restore_tabs", True), tr('восстанавливаются'),
+                                                           tr('не восстанавливаются')))],
+                 keywords="hidden thumbnails tabs trash updates")
         g = PrefGroup()
         self.hidden = Switch()
         self.hidden.setChecked(self.s.get("show_hidden", False))
@@ -1121,17 +1269,27 @@ class SettingsDialog(CsdDialog):
         v.addStretch()
 
         # ---------- Боковая панель ----------
-        v = page(tr('Боковая панель'), "sidebar")
-        self.sidebar_page = self.pages.count() - 1
         from .quickaccess import QuickAccessEditor
         from .widgets import default_quick_access
+        v = page(tr('Боковая панель'), "sidebar", "#2190a4",
+                 tr('Места быстрого доступа и разделы панели слева: порядок, видимость, свои папки.'),
+                 facts=[(tr('Мест в быстром доступе'), len(self.s.get("quick_access") or default_quick_access())),
+                        (tr('Скрытых разделов'), len(self.s.get("sidebar_hidden", [])))],
+                 keywords="sidebar quick access favorites")
+        self.sidebar_page = self.pages.count() - 1
         self.qa_editor = QuickAccessEditor(self.s.get("quick_access") or default_quick_access(),
                                            set(self.s.get("sidebar_hidden", [])))
         v.addWidget(self.qa_editor)
         v.addStretch()
 
         # ---------- Клавиши ----------
-        v = page(tr('Клавиши'), "keyboard")
+        from . import shortcuts as _sc
+        own = self.s.get("shortcuts", {}) or {}
+        changed = sum(1 for sid in own if sid in _sc.BY_ID and list(own[sid]) != list(_sc.BY_ID[sid][3]))
+        v = page(tr('Клавиши'), "keyboard", "#5e5c64",
+                 tr('Сочетания клавиш для действий программы. Нажмите на сочетание, чтобы назначить своё.'),
+                 facts=[(tr('Действий с клавишами'), len(_sc.REGISTRY)), (tr('Изменено вами'), changed)],
+                 keywords="keys keyboard shortcuts hotkeys " + " ".join(tr(r[2]) for r in _sc.REGISTRY))
         self.keys_page = self.pages.count() - 1
         from .keysedit import KeysEditor
         self.keys_editor = KeysEditor(self.s)
@@ -1139,7 +1297,24 @@ class SettingsDialog(CsdDialog):
         v.addStretch()
 
         # ---------- Система ----------
-        v = page(tr('Система'), "computer")
+        from PySide6.QtCore import qVersion
+        os_name = ""
+        try:
+            with open("/etc/os-release", encoding="utf-8") as fh:
+                for line in fh:
+                    if line.startswith("PRETTY_NAME="):
+                        os_name = line.split("=", 1)[1].strip().strip('"')
+        except OSError:
+            pass
+        desk = (os.environ.get("XDG_CURRENT_DESKTOP") or "").split(":")[-1] or "?"
+        session = (os.environ.get("XDG_SESSION_TYPE") or "?").capitalize().replace("X11", "X11")
+        cache_dir = os.path.join(os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")), "prism-files")
+        v = page(tr('Система'), "computer", "#e66100",
+                 tr('Как программа работает в вашей системе: графика, заголовок окна, корзина в доке.'),
+                 facts=[(tr('Кэш и журналы программы'), human_size(_dir_size(cache_dir)))],
+                 flow=[x for x in (os_name or detect_distro().capitalize(), desk, session, "Qt " + str(qVersion()),
+                                   "Prism Files") if x],
+                 keywords="wayland x11 titlebar trash dock system")
         g = PrefGroup()
         self.platform = QComboBox()
         self.platform.addItem(tr('Как в системе'), "auto")
@@ -1194,11 +1369,11 @@ class SettingsDialog(CsdDialog):
         # ---------- Программы по умолчанию ----------
         from .utils import DEFAULT_CATEGORIES, apps_for_mime_names, reload_apps, _all_apps
         reload_apps()
-        v = page(tr('Программы по умолчанию'), "open")
-        info = QLabel(tr('Какой программой открывать файлы каждого типа. Меняется для всей системы — так же, как в «Параметрах» Ubuntu и Linux Mint.'))
-        info.setObjectName("Muted")
-        info.setWordWrap(True)
-        v.addWidget(info)
+        assigned = sum(1 for _t, mimes in DEFAULT_CATEGORIES if default_app_id(mimes[0]))
+        v = page(tr('Программы по умолчанию'), "open", "#26a269",
+                 tr('Какой программой открывать файлы каждого типа. Меняется для всей системы — так же, как в «Параметрах» Ubuntu и Linux Mint.'),
+                 facts=[(tr('Типов файлов'), len(DEFAULT_CATEGORIES)), (tr('Программа назначена'), assigned)],
+                 keywords="default applications open with mime")
         g = PrefGroup()
         self.default_boxes = []
         for title, mimes in DEFAULT_CATEGORIES:
@@ -1244,6 +1419,24 @@ class SettingsDialog(CsdDialog):
         bar.addWidget(cancel)
         bar.addWidget(save)
         right.addLayout(bar)
+
+    def _filter(self, text):
+        """Поиск в настройках: в списке слева остаются разделы, где что-то нашлось, на странице — нужные строки."""
+        q = text.strip().lower()
+        first = None
+        for i, (item, _title, words, w) in enumerate(self._page_info):
+            page_hit = bool(q) and q in words
+            groups = w.findChildren(PrefGroup)
+            row_hit = False
+            for g in groups:
+                row_hit = g.filter(q, show_all=page_hit or not q) or row_hit
+            visible = not q or page_hit or row_hit
+            item.setHidden(not visible)
+            if visible and first is None:
+                first = i
+        self.nothing.setVisible(first is None)
+        if first is not None and (self.nav.currentRow() < 0 or self.nav.item(self.nav.currentRow()).isHidden()):
+            self.nav.setCurrentRow(first)
 
     def _skin_value(self):
         from .utils import detect_distro

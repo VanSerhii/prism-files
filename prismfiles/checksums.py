@@ -6,7 +6,7 @@ import hashlib
 import os
 import re
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import QThread, Signal
 from PySide6.QtGui import QColor, QBrush
 from PySide6.QtWidgets import (QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QLineEdit, QPushButton, QComboBox,
                                QProgressBar, QApplication, QTreeWidget, QTreeWidgetItem, QHeaderView)

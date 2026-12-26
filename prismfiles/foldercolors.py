@@ -5,7 +5,7 @@ import json
 import os
 import threading
 
-from PySide6.QtCore import QObject, Signal, Qt, QSize
+from PySide6.QtCore import QObject, Signal, QSize
 from PySide6.QtGui import QIcon, QImage, QPainter, QColor, QPixmap
 
 from .utils import DATA_DIR

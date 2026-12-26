@@ -2,10 +2,10 @@
 # Prism Files — Copyright (C) 2026 VanSerhii (https://github.com/VanSerhii). See LICENSE and NOTICE.
 """Окна диалогов с собственным заголовком в цвете темы (вместо системного/Qt-оформления)
 и замена стандартных QMessageBox / QInputDialog / QProgressDialog."""
-from PySide6.QtCore import Qt, QRectF, QSize, QEvent
+from PySide6.QtCore import Qt, QRectF, QSize
 from PySide6.QtGui import QPainter, QColor, QPainterPath
 from PySide6.QtWidgets import (QDialog, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QToolButton, QPushButton,
-                               QLineEdit, QProgressBar, QApplication)
+                               QLineEdit, QProgressBar)
 
 from . import icons
 from .theme import theme

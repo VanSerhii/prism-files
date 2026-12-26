@@ -147,7 +147,6 @@ def vault_of(path):
 def _dialogs():
     from PySide6.QtWidgets import (QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QFileDialog,
                                    QPlainTextEdit)
-    from PySide6.QtCore import Qt
     from .csd import CsdDialog
 
     class CreateDialog(CsdDialog):

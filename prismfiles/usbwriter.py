@@ -455,6 +455,8 @@ class Writer(_BaseWriter):
                         h.update(chunk)
                 img_hash["v"] = h.hexdigest()
             th = threading.Thread(target=calc, daemon=True)
+            from .qtutil import hold as _hold
+            _hold(th)
             th.start()
         wspan = 750 if self.verify else 1000          # запись дольше чтения — ей больше места на полосе
         verifying, dev_hash, tail, started = False, "", [], False
@@ -1140,9 +1142,11 @@ class FlowHeader(QWidget):
 
 def usb_speed(dev):
     """Скорость порта, к которому подключена флешка: (Мбит/с, «USB 2.0») или (0, "")."""
-    try:
-        node = os.path.realpath(f"/sys/block/{os.path.basename(os.path.realpath(dev))}/device")
+    try:      # /sys/class/block есть и для дисков, и для разделов (sdb2) — от него вверх до USB-устройства
+        node = os.path.realpath(f"/sys/class/block/{os.path.basename(os.path.realpath(dev))}")
     except OSError:
+        return 0, ""
+    if not os.path.exists(node):
         return 0, ""
     for _ in range(12):
         f = os.path.join(node, "speed")
@@ -1412,6 +1416,12 @@ def vm_args(dev, uefi, image=None, scratch=None):
     args = ["-name", (tr('Prism Files — проверка образа') + ": " + os.path.basename(image)) if image
             else tr('Prism Files — проверка флешки'), "-machine", "q35", "-m", str(mem), "-smp", "2",
             "-device", "qemu-xhci", "-device", "usb-tablet", "-vga", "std", "-nic", "none"]
+    log = os.path.join(os.path.expanduser("~/.cache/prism-files"), "vm-serial.log")
+    try:     # текст загрузчиков (GRUB, wimboot) дублируется сюда — по нему видно, где остановилась загрузка
+        os.makedirs(os.path.dirname(log), exist_ok=True)
+        args += ["-serial", "file:" + log]
+    except OSError:
+        pass
     if image and image.lower().endswith(".iso"):
         args += ["-drive", f"file={image},format=raw,if=none,id=cd,media=cdrom,readonly=on",
                  "-device", "ide-cd,drive=cd,bus=ide.0,bootindex=1"]
@@ -1638,6 +1648,9 @@ def stick_menu(menu, dev, parent):
     sub = menu.addMenu(icons.svg_icon("play"), tr('Запустить для проверки'))
     sub.addAction(icons.svg_icon("play"), tr('Как современный компьютер (UEFI)'), lambda: test_in_vm(disk, parent, True))
     sub.addAction(icons.svg_icon("play"), tr('Как старый компьютер (BIOS)'), lambda: test_in_vm(disk, parent, False))
+    from . import multiboot
+    menu.addAction(icons.svg_icon("usb"), tr('Мультизагрузочная флешка…'),
+                   lambda: multiboot.dialog(parent, dev=disk["path"]))
     return sub
 
 
@@ -1646,6 +1659,10 @@ def image_menu(menu, image, parent):
     sub = menu.addMenu(icons.svg_icon("play"), tr('Запустить для проверки'))
     sub.addAction(icons.svg_icon("play"), tr('Как современный компьютер (UEFI)'), lambda: run_image(image, parent, True))
     sub.addAction(icons.svg_icon("play"), tr('Как старый компьютер (BIOS)'), lambda: run_image(image, parent, False))
+    if image.lower().endswith(".iso"):
+        from . import multiboot
+        menu.addAction(icons.svg_icon("usb"), tr('Добавить на мультизагрузочную флешку…'),
+                       lambda: multiboot.dialog(parent, add=[image]))
     return sub
 
 
@@ -1725,7 +1742,7 @@ def dialog(image, parent=None):
     need_size = info.get("unpacked") or size
     src_disk = image_disk(image)
     kind = "windows" if is_win else ("linux" if is_iso else "img")
-    d = _GuardDialog(parent)
+    d = _GuardDialog(None)               # отдельное окно: главным окном можно пользоваться во время записи
     d.setWindowTitle(tr('Записать образ на флешку'))
     d.resize(720, 860)
     lay = QVBoxLayout(d)
@@ -2041,7 +2058,29 @@ def dialog(image, parent=None):
     row.addWidget(refresh)
     row.addWidget(test)
     row.addWidget(again)
+    if image.lower().endswith(".iso"):
+        multi = QPushButton(icons.svg_icon("usb"), tr('Несколько систем…'))
+        multi.setToolTip(tr('Добавить образ на мультизагрузочную флешку: несколько систем на одной флешке '
+                            'и меню выбора при загрузке'))
+
+        def _multi():
+            from . import multiboot
+            dk = cur_disk()
+            if state.get("w") is not None:
+                return
+            d.accept()
+            multiboot.dialog(parent, add=[image], dev=dk["path"] if dk else None)
+        multi.clicked.connect(_multi)
+        row.addWidget(multi)
     row.addStretch()
+    helpb = QPushButton(icons.svg_icon("info"), tr('Справка'))
+    helpb.setToolTip(tr('Справка: загрузочные флешки'))
+
+    def _help():
+        from .help import show_help
+        show_help(d, "usb")
+    helpb.clicked.connect(_help)
+    row.addWidget(helpb)
     close = QPushButton(tr('Закрыть'))
     go = QPushButton(tr('Записать'))
     go.setObjectName("Danger")
@@ -2444,6 +2483,8 @@ def dialog(image, parent=None):
         on_ui(w.log, on_log, d)
         on_ui(w.progress, prog, d)
         on_ui(w.finished_all, fin, d)
+        from .qtutil import hold as _hold
+        _hold(w)
         w.start()
 
     def guard():
@@ -2475,8 +2516,17 @@ def dialog(image, parent=None):
 
     go.clicked.connect(start)
     close.clicked.connect(on_close)
-    d.exec()
-    w = state["w"]
-    if w is not None:                 # окно всё же закрылось (например, вместе с программой)
-        w.stop()
-        w.wait(15000)
+    from . import tasks
+    key = f"usb-{id(d)}"
+    tasks.register(key, tr('Запись на флешку: {0}').format(os.path.basename(image)),
+                   lambda: state["w"] is not None and state["w"].isRunning(),
+                   lambda: state["w"].stop() if state["w"] is not None else None, lambda: state["w"])
+
+    def on_finished(*_):
+        tasks.unregister(key)
+        w = state["w"]
+        if w is not None and w.isRunning():     # окно закрылось вместе с программой — остановить и убрать за собой
+            w.stop()
+            _bg_writers.append(w)
+    d.finished.connect(on_finished)
+    tasks.keep(d)

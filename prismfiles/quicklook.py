@@ -15,16 +15,15 @@ import tarfile
 import tempfile
 import zipfile
 
-from PySide6.QtCore import Qt, QPointF, QRectF, QSize, QTimer
-from PySide6.QtGui import QPainter, QPixmap, QImage, QMovie, QFont, QColor
+from PySide6.QtCore import Qt, QPointF, QRectF
+from PySide6.QtGui import QPainter, QPixmap, QImage, QMovie, QFont
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QToolButton,
                                QStackedWidget, QPlainTextEdit, QTextBrowser, QTreeWidget, QTreeWidgetItem,
-                               QHeaderView, QSizePolicy, QGridLayout, QFrame)
+                               QHeaderView, QSizePolicy, QGridLayout)
 
 from . import icons, thumbnails
 from .csd import CsdDialog
 from .i18n import tr
-from .theme import theme
 from .utils import human_size, open_path, run_async, items_text, is_slow_path
 
 ANIM_EXT = {".gif", ".webp", ".apng"}
@@ -150,7 +149,9 @@ def pdf_pages(path):
 
 
 def pdf_page(path, page, width=1400):
-    out = os.path.join(tempfile.gettempdir(), f"prism-pdf-{os.getpid()}")
+    fd, out = tempfile.mkstemp(prefix="prism-pdf-")      # своё имя на каждый вызов: панель и просмотр не мешают друг другу
+    os.close(fd)
+    os.remove(out)
     try:
         subprocess.run(["pdftoppm", "-png", "-singlefile", "-f", str(page), "-l", str(page),
                         "-scale-to-x", str(width), "-scale-to-y", "-1", path, out],
@@ -160,6 +161,53 @@ def pdf_page(path, page, width=1400):
         return img
     except Exception:  # noqa: BLE001
         return QImage()
+
+
+def archive_images(path, limit=6, size=160):
+    """Миниатюры первых картинок внутри архива (ZIP/CBZ/EPUB — средствами Python, 7z/RAR — через 7z)."""
+    from PySide6.QtCore import Qt as _Qt
+    exts = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
+    out = []
+
+    def add(data):
+        img = QImage()
+        if img.loadFromData(data):
+            out.append(img.scaled(size, size, _Qt.KeepAspectRatio, _Qt.SmoothTransformation))
+    try:
+        if zipfile.is_zipfile(path):
+            with zipfile.ZipFile(path) as z:
+                for i in z.infolist():
+                    if len(out) >= limit:
+                        break
+                    if not i.is_dir() and i.filename.lower().endswith(exts) and i.file_size < 30 * 1024 * 1024:
+                        add(z.read(i))
+            return out
+        if tarfile.is_tarfile(path) and os.path.getsize(path) < 2 * 1024 ** 3:
+            with tarfile.open(path) as t:
+                for m in t:
+                    if len(out) >= limit:
+                        break
+                    if m.isfile() and m.name.lower().endswith(exts) and m.size < 30 * 1024 * 1024:
+                        f = t.extractfile(m)
+                        if f:
+                            add(f.read())
+            return out
+    except Exception:  # noqa: BLE001
+        return out
+    tool = shutil.which("7z") or shutil.which("7za") or shutil.which("7zz")
+    if tool and path.lower().endswith((".7z", ".rar", ".cb7", ".cbr")):
+        items, _n = list_archive(path, 400)
+        for name, sz in items:
+            if len(out) >= limit:
+                break
+            if sz and name.lower().endswith(exts) and sz < 30 * 1024 * 1024:
+                try:
+                    r = subprocess.run([tool, "e", "-so", path, name], capture_output=True, timeout=20)
+                    if r.returncode == 0:
+                        add(r.stdout)
+                except Exception:  # noqa: BLE001
+                    pass
+    return out
 
 
 def list_archive(path, limit=3000):

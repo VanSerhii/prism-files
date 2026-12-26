@@ -48,12 +48,12 @@ def is_newer(remote, local=__version__):
     return parse_version(remote) > parse_version(local)
 
 
-def _download(url, path):
+def _download(url, path, min_size=1024):
     if not url.startswith(_ALLOWED_HOSTS):
         raise OSError(tr('Недопустимый адрес загрузки: {0}').format(url))
     from .netmounts import _fetch
     errors = []
-    if not _fetch(url, path, errors):
+    if not _fetch(url, path, errors, min_size):
         raise OSError("; ".join(errors[-2:]) or tr('нет связи'))
 
 
@@ -91,7 +91,7 @@ def prepare_update(info, progress=None):
         if progress:
             progress(tr('Проверка целостности…'))
         sums = os.path.join(work, "sha256")
-        _download(info["sha"], sums)
+        _download(info["sha"], sums, min_size=64)     # файл сумм маленький — одна-две строки
         with open(sums, encoding="utf-8", errors="ignore") as f:
             text = f.read()
         want = None

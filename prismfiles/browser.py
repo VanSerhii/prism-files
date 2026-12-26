@@ -4,9 +4,9 @@
 import os
 from .utils import drop_hint, drop_hint_hide
 
-from PySide6.QtCore import (Qt, Signal, QSortFilterProxyModel, QDir, QModelIndex, QTimer, QSize,
-                            QRect, QPoint, QEvent, QCollator, QFileInfo, QItemSelectionModel, QMimeData)
-from PySide6.QtGui import QIcon, QColor, QPainter, QBrush, QPen, QKeySequence, QDrag, QCursor
+from PySide6.QtCore import (Qt, Signal, QSortFilterProxyModel, QDir, QTimer, QSize,
+                            QRect, QPoint, QEvent, QCollator, QItemSelectionModel, QMimeData)
+from PySide6.QtGui import QIcon, QColor, QPainter, QBrush, QPen, QDrag, QCursor
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QStackedWidget, QTreeView,
                                QListView, QAbstractItemView, QStyledItemDelegate, QLineEdit,
                                QTabBar, QToolButton, QLabel, QHeaderView, QStyle, QFrame,
@@ -301,7 +301,6 @@ class ItemDelegate(QStyledItemDelegate):
         """Значок сверху и подпись до трёх строк (с переносом длинных слов), как в Windows/Deepin:
         стандартная отрисовка Qt обрезала имя до одной строки — «Снимки…»."""
         from PySide6.QtWidgets import QStyleOptionViewItem, QStyle, QApplication
-        from PySide6.QtGui import QTextLayout, QTextOption
         from PySide6.QtCore import QRectF, QPointF
         opt = QStyleOptionViewItem(option)
         self.initStyleOption(opt, index)
@@ -1744,7 +1743,6 @@ class Pane(QWidget):
         self.page_list.insert(to, p)
 
     def _tab_menu(self, pos):
-        from PySide6.QtWidgets import QMenu
         i = self.tabbar.tabAt(pos)
         if i < 0:
             return

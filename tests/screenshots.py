@@ -74,6 +74,69 @@ def sample_tree():
     return d, photos
 
 
+def fake_iso(path, label, tree):
+    """Маленький ISO 9660 для снимков окна записи: tree — {имя: байты | {…}}."""
+    import struct
+    S = 2048
+    nxt, data = [20], []
+
+    def alloc(n):
+        lba = nxt[0]
+        nxt[0] += max(1, (n + S - 1) // S)
+        return lba
+
+    def rec(name, lba, size, isdir):
+        n = name if isinstance(name, bytes) else name.encode()
+        ln = 33 + len(n) + (33 + len(n)) % 2
+        r = bytearray(ln)
+        r[0] = ln
+        r[2:10] = struct.pack("<I", lba) + struct.pack(">I", lba)
+        r[10:18] = struct.pack("<I", size) + struct.pack(">I", size)
+        r[25] = 2 if isdir else 0
+        r[28:32] = struct.pack("<H", 1) + struct.pack(">H", 1)
+        r[32] = len(n)
+        r[33:33 + len(n)] = n
+        return bytes(r)
+
+    def lay(d, parent=None):
+        me = alloc(S)
+        ents = []
+        for k, v in sorted(d.items()):
+            if isinstance(v, dict):
+                ents.append(rec(k.upper(), lay(v, me), S, True))
+            else:
+                lba = alloc(len(v))
+                data.append((lba, v))
+                ents.append(rec(k.upper() + ";1", lba, len(v), False))
+        data.append((me, rec(b"\0", me, S, True) + rec(b"\1", parent or me, S, True) + b"".join(ents)))
+        return me
+    root = lay(tree)
+    total = nxt[0] + 64
+    pvd = bytearray(S)
+    pvd[0], pvd[1:6], pvd[6] = 1, b"CD001", 1
+    pvd[40:72] = label.ljust(32).encode()
+    pvd[80:88] = struct.pack("<I", total) + struct.pack(">I", total)
+    for off in (120, 124):
+        pvd[off:off + 4] = struct.pack("<H", 1) + struct.pack(">H", 1)
+    pvd[128:132] = struct.pack("<H", S) + struct.pack(">H", S)
+    pvd[156:190] = rec(b"\0", root, S, True)
+    pvd[881] = 1
+    term = bytearray(S)
+    term[0], term[1:6], term[6] = 255, b"CD001", 1
+    mbr = bytearray(512)                 # гибридный образ: таблица разделов, как у настоящих ISO Ubuntu
+    mbr[446 + 4] = 0x17
+    mbr[510:512] = b"\x55\xaa"
+    with open(path, "wb") as f:
+        f.truncate(total * S)
+        f.write(mbr)
+        f.seek(16 * S)
+        f.write(pvd)
+        f.write(term)
+        for lba, b in data:
+            f.seek(lba * S)
+            f.write(b)
+
+
 def shot(widget, name, size=None):
     try:
         if size:
@@ -129,7 +192,7 @@ def run(mode):
         traceback.print_exc()
     shot(QuickLook([os.path.join(photos, "IMG_2040.jpg"), os.path.join(d, "Заметки.md")], 0, w), f"{mode}-07-quicklook",
          (1000, 720))
-    shot(SettingsDialog(w.cfg, w), f"{mode}-08-settings")
+    shot(SettingsDialog(w.cfg, w), f"{mode}-08-settings", (1060, 720))
     shot(HelpDialog(w, "new"), f"{mode}-09-help")
     shot(OpsWindow(w.ops, w), f"{mode}-10-operations")
     shot(AboutDialog(w), f"{mode}-11-about")
@@ -146,7 +209,7 @@ def run(mode):
         pass
     for page, n in (("sidebar", "14-settings-sidebar"), ("keys", "15-settings-keys")):
         try:
-            shot(SettingsDialog(w.cfg, w, start_page=page), f"{mode}-{n}")
+            shot(SettingsDialog(w.cfg, w, start_page=page), f"{mode}-{n}", (1060, 720))
         except Exception:  # noqa: BLE001
             traceback.print_exc()
     try:
@@ -186,6 +249,31 @@ def run(mode):
         w.open_trash()
         pump(800)
         shot(w, f"{mode}-19-trash")
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    # запись образа и мультизагрузочная флешка (окна открываются отдельно, без флешки — как при первом запуске)
+    from prismfiles import tasks
+    try:
+        os.makedirs(os.path.join(_HOME, "iso"), exist_ok=True)
+        iso = os.path.join(_HOME, "iso", "ubuntu-24.04.2-desktop-amd64.iso")
+        fake_iso(iso, "Ubuntu 24.04.2 LTS amd64", {
+            ".disk": {"info": b"Ubuntu 24.04.2 LTS \"Noble Numbat\" - Release amd64 (20250215)"},
+            "casper": {"vmlinuz": b"k" * 4096, "initrd": b"i" * 4096},
+            "boot": {"grub": {"grub.cfg": b"menuentry 'Try or Install Ubuntu' {}"}},
+            "EFI": {"boot": {"bootx64.efi": b"MZ" + b"e" * 4000}}})
+        from prismfiles import usbwriter
+        usbwriter.dialog(iso, w)
+        pump(1500)
+        shot(tasks._windows[-1], f"{mode}-20-usb-write", (760, 860))
+        tasks._windows[-1].close()
+    except Exception:  # noqa: BLE001
+        traceback.print_exc()
+    try:
+        from prismfiles import multiboot
+        multiboot.dialog(w)
+        pump(1500)
+        shot(tasks._windows[-1], f"{mode}-21-multiboot", (720, 640))
+        tasks._windows[-1].close()
     except Exception:  # noqa: BLE001
         traceback.print_exc()
     w.close()

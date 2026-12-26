@@ -23,6 +23,8 @@ cp -r prismfiles "$BUILD/usr/lib/prism-files/"
 cp LICENSE NOTICE THIRD_PARTY.md CHANGELOG.md "$BUILD/usr/lib/prism-files/"
 find "$BUILD" -name "__pycache__" -type d -prune -exec rm -rf {} +
 cp prismfiles/data/prism-files.svg "$BUILD/usr/share/icons/hicolor/scalable/apps/prism-files.svg"
+install -Dm644 packaging/deb/io.github.vanserhii.PrismFiles.metainfo.xml \
+    "$BUILD/usr/share/metainfo/io.github.vanserhii.PrismFiles.metainfo.xml"   # описание для «Центра приложений»
 cp NOTICE "$BUILD/usr/share/doc/prism-files/copyright"
 gzip -9n -c CHANGELOG.md > "$BUILD/usr/share/doc/prism-files/changelog.gz"
 
@@ -124,7 +126,7 @@ Homepage: https://github.com/VanSerhii/prism-files
 Installed-Size: $SIZE
 Depends: python3 (>= 3.10), python3-venv, python3-pip, libxcb-cursor0, xdg-utils
 Recommends: poppler-utils, ffmpegthumbnailer, ffmpeg, rclone, fuse3, gvfs-backends, gvfs-fuse, smbclient,
- avahi-utils, libsecret-tools, udisks2, ntfs-3g, libnotify-bin, imagemagick, 7zip, gocryptfs, bluez-obexd, dosfstools, rsync, wimtools, grub-pc-bin, grub-efi-amd64-bin, dmg2img,
+ avahi-utils, libsecret-tools, udisks2, ntfs-3g, libnotify-bin, imagemagick, 7zip, gocryptfs, bluez-obexd, dosfstools, exfatprogs, rsync, wimtools, grub-pc-bin, grub-efi-amd64-bin, dmg2img,
  policykit-1 | pkexec
 Suggests: libarchive-tools, wsdd, libreoffice-core
 Description: Modern file manager for Ubuntu and Linux Mint

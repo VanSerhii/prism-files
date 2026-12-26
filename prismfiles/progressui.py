@@ -9,7 +9,7 @@ import time
 
 from PySide6.QtCore import Qt, QTimer, QRectF, QPointF
 from PySide6.QtGui import QPainter, QColor, QPainterPath, QLinearGradient, QPen, QFont, QBrush
-from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout, QHBoxLayout, QFrame
+from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout, QFrame
 
 from .theme import theme
 from .utils import human_size

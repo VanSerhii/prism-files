@@ -23,7 +23,7 @@ say() { printf "\033[1;34m==>\033[0m %s\n" "$*"; }
 warn() { printf "\033[1;33m!!\033[0m %s\n" "$*"; }
 
 PKGS="python3 python3-venv python3-pip libxcb-cursor0 xdg-utils poppler-utils ffmpegthumbnailer ffmpeg imagemagick 7zip gocryptfs bluez-obexd dosfstools rsync wimtools ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient gvfs-backends gvfs-fuse wsdd"
-OPT_PKGS="poppler-utils ffmpegthumbnailer ffmpeg libnotify-bin imagemagick 7zip libarchive-tools gocryptfs bluez-obexd dosfstools rsync wimtools grub-pc-bin grub-efi-amd64-bin dmg2img ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient gvfs-backends gvfs-fuse wsdd libsecret-tools"
+OPT_PKGS="poppler-utils ffmpegthumbnailer ffmpeg libnotify-bin imagemagick 7zip libarchive-tools gocryptfs bluez-obexd dosfstools exfatprogs rsync wimtools grub-pc-bin grub-efi-amd64-bin dmg2img ntfs-3g udisks2 rclone fuse3 avahi-utils smbclient gvfs-backends gvfs-fuse wsdd libsecret-tools"
 if [ "$UPDATE" = 1 ]; then
     # обновление из программы: терминала нет, поэтому недостающие пакеты новой версии ставим через
     # pkexec — система покажет обычное окно пароля. Если пароль не ввести, обновление всё равно пройдёт.

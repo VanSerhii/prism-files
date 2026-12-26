@@ -365,11 +365,22 @@ def is_slow_path(path):
     return fs in _SLOW_FS or (fs.startswith("fuse.") and fs != "fuseblk")
 
 
+BUSY_MOUNTS = set()        # тома, на которые программа сейчас пишет большие файлы (флешка при копировании)
+_vol_cache = {}            # последние сведения о томе — показываются, пока на него идёт запись
+
+
 def real_volumes():
     """Смонтированные тома, которые имеет смысл показывать пользователю."""
     vols = []
     seen = set()
     for _dev, mroot, mfs in mount_table():
+        if mroot in BUSY_MOUNTS and mroot in _vol_cache:
+            # во время записи с синхронизацией statfs на флешке может ждать секунды — не трогаем её
+            c = _vol_cache[mroot]
+            if c["device"] not in seen:
+                seen.add(c["device"])
+                vols.append(dict(c))
+            continue
         if mfs in _SLOW_FS or (mfs.startswith("fuse.") and mfs != "fuseblk"):
             continue  # сетевые и облачные — в разделе «Сеть», и опрашивать их здесь нельзя
         if mfs in ("tmpfs", "devtmpfs", "squashfs", "overlay", "proc", "sysfs", "efivarfs", "ramfs", "autofs",
@@ -421,6 +432,7 @@ def real_volumes():
             "removable": kind in EXTERNAL_KINDS,
             "can_unmount": root.startswith(("/media/", "/run/media/", "/mnt/")),
         })
+        _vol_cache[mroot] = dict(vols[-1])
     vols.sort(key=lambda d: (d["root"] != "/", d["root"]))
     return vols
 
@@ -431,8 +443,6 @@ _UUIDISH = re.compile(r"^[0-9a-fA-F]{4,}(-[0-9a-fA-F]{2,})+$|^[0-9a-fA-F]{8,}$")
 @lru_cache(maxsize=64)
 def _lsblk_info(dev):
     try:
-        out = subprocess.run(["lsblk", "-ndo", "LABEL,MODEL,TRAN", dev], capture_output=True,
-                             text=True, timeout=2).stdout.strip()
         label = subprocess.run(["lsblk", "-ndo", "LABEL", dev], capture_output=True, text=True,
                                timeout=2).stdout.strip()
         parent = subprocess.run(["lsblk", "-ndo", "PKNAME", dev], capture_output=True, text=True,

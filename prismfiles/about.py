@@ -7,8 +7,7 @@ import platform
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import (QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QTextBrowser, QWidget,
-                               QApplication, QGridLayout)
+from PySide6.QtWidgets import (QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QFrame, QTextBrowser, QApplication, QGridLayout)
 
 from . import __version__, icons
 from .i18n import tr

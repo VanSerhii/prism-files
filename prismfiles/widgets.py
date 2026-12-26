@@ -4,11 +4,11 @@
 import os
 import subprocess
 
-from PySide6.QtCore import Qt, Signal, QSize, QRect, QRectF, QTimer, QThread, QDir
+from PySide6.QtCore import Qt, Signal, QSize, QRect, QRectF, QTimer, QDir
 from PySide6.QtGui import QColor, QPainter, QIcon, QPixmap, QFont
 from PySide6.QtWidgets import (QWidget, QHBoxLayout, QVBoxLayout, QToolButton, QLineEdit, QStackedWidget,
-                               QMenu, QTreeWidget, QTreeWidgetItem, QStyledItemDelegate, QStyle,
-                               QAbstractItemView, QCompleter, QFrame, QSizePolicy, QStyleOptionViewItem)
+                               QTreeWidget, QTreeWidgetItem, QStyledItemDelegate, QStyle,
+                               QAbstractItemView, QCompleter, QFrame, QStyleOptionViewItem)
 
 try:
     from PySide6.QtGui import QFileSystemModel
@@ -611,7 +611,10 @@ class Sidebar(QFrame):
             else:
                 it.setData(0, USAGE_ROLE, (frac, tr('{0} свободно из {1}').format(human_size(v['free']), human_size(v['total']))))
             from .utils import drive_kind_name
-            it.setToolTip(0, f"{drive_kind_name(v['kind'])}\n{v['root']} · {v['fs']} · {v['device']}")
+            from .usbwriter import usb_speed
+            _mb, _un = usb_speed(v["device"]) if str(v.get("device", "")).startswith("/dev/") else (0, "")
+            it.setToolTip(0, f"{drive_kind_name(v['kind'])}" + (f" · {_un}" if _mb else "") +
+                          f"\n{v['root']} · {v['fs']} · {v['device']}")
             if insert_at is not None:
                 self.tree.insertTopLevelItem(insert_at, it)
                 insert_at += 1
@@ -633,6 +636,10 @@ class Sidebar(QFrame):
                 it.setToolTip(0, tr('{0} · зашифрован — нажмите и введите пароль').format(part['path']))
             else:
                 it.setToolTip(0, tr('{0} · нажмите, чтобы подключить').format(part['path']))
+            from .usbwriter import usb_speed
+            _mb, _un = usb_speed(part["path"])
+            if _mb:
+                it.setToolTip(0, _un + "\n" + it.toolTip(0))
             if insert_at is not None:
                 self.tree.insertTopLevelItem(insert_at, it)
                 insert_at += 1
