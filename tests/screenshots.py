@@ -26,6 +26,32 @@ from PySide6.QtGui import QImage, QColor, QPainter, QLinearGradient  # noqa: E40
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
 app = QApplication.instance() or QApplication(sys.argv[:1])
+
+# Снимки идут без человека: любое окно-вопрос (например «установить недостающие пакеты?»)
+# закрывается само, иначе скрипт ждал бы ответа вечно. И на всякий случай — общий предел 10 минут.
+import signal  # noqa: E402
+from PySide6.QtCore import QTimer as _QTimer  # noqa: E402
+
+
+def _close_modal():
+    m = QApplication.activeModalWidget()
+    if m is not None:
+        print("закрываю окно-вопрос:", m.windowTitle() or type(m).__name__, flush=True)
+        (getattr(m, "reject", None) or m.close)()
+
+
+_modal_timer = _QTimer()
+_modal_timer.timeout.connect(_close_modal)
+_modal_timer.start(400)
+
+
+def _too_long(*_a):
+    print("снимки идут дольше 10 минут — остановлено", flush=True)
+    os._exit(1)
+
+
+signal.signal(signal.SIGALRM, _too_long)
+signal.alarm(600)
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "screenshots"))
 os.makedirs(OUT, exist_ok=True)
 FAILED = []

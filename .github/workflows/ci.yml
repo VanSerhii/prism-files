@@ -12,6 +12,7 @@ jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -58,6 +59,7 @@ jobs:
           locale-gen ru_RU.UTF-8
       - name: Снимки окон
         if: matrix.name == 'Ubuntu 24.04'
+        timeout-minutes: 12
         run: LANG=ru_RU.UTF-8 /opt/venv/bin/python tests/screenshots.py screenshots
       - name: Снимки окон — скачать
         if: matrix.name == 'Ubuntu 24.04' && always()

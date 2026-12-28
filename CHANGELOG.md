@@ -3,6 +3,7 @@
 ## Готовится / Unreleased
 <!-- Накопительные изменения следующей версии. При выпуске заголовок меняется на номер версии. -->
 ### 🇬🇧
+- Automatic checks on GitHub: the window screenshot step no longer hangs for hours when a window asks a question (for example to install missing packages) — such windows close by themselves, and the step and the whole check have time limits.
 - Project page: new README with a banner, real screenshots of the program in light and dark themes (the main screenshot follows the GitHub theme) and a description of all features. The screenshot script also shows the USB writing window.
 - New settings window: sections with colour icons, a search across all settings (only matching sections and rows stay), larger text, and a summary at the top of each section with real data of this computer — thumbnail cache size, system and graphics session, Qt version, number of changed shortcuts and assigned programs.
 - Help: the bootable USB section describes WinPE Sergei Strelec, the memory test, the screen mode for Windows and the hidden text menu; the appearance section describes the new settings window.
@@ -48,6 +49,7 @@
 - Ready-made actions in the “Actions” menu: compress video to 720p/1080p, convert to MP4, extract audio to MP3, make a GIF, rotate; MP3/OGG/FLAC; documents to PDF; images into one PDF; merge, split, compress PDFs, PDF to PNG. Background progress window, results next to the originals, missing programs installed on request.
 
 ### 🇷🇺
+- Автопроверка на GitHub: шаг снимков окон больше не зависает на часы, когда окно задаёт вопрос (например, установить недостающие пакеты), — такие окна закрываются сами, а у шага и всей проверки есть предел времени.
 - Страница проекта: новый README с обложкой, настоящими снимками программы в светлой и тёмной теме (главный снимок меняется вместе с темой GitHub) и описанием всех возможностей. Скрипт снимков показывает и окно записи на флешку.
 - Новое окно настроек: разделы с цветными значками, поиск по всем настройкам (остаются только подходящие разделы и строки), крупнее текст, а вверху каждого раздела — сводка с настоящими данными этого компьютера: размер кэша миниатюр, система и графический сеанс, версия Qt, сколько сочетаний клавиш изменено и программ назначено.
 - Справка: в разделе о загрузочных флешках описаны WinPE Sergei Strelec, проверка памяти, режим экрана для Windows и скрытое текстовое меню; в разделе об оформлении — новое окно настроек.
