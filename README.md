@@ -9,6 +9,7 @@
   <img alt="Qt 6" src="https://img.shields.io/badge/Qt-6-41cd52?style=flat-square">
   <img alt="10 языков" src="https://img.shields.io/badge/%D1%8F%D0%B7%D1%8B%D0%BA%D0%B8-10-9141ac?style=flat-square">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--3.0-5e5c64?style=flat-square"></a>
+  <a href="https://www.youtube.com/@VanSerhii"><img alt="YouTube" src="https://img.shields.io/badge/YouTube-%40VanSerhii-ff0000?style=flat-square&logo=youtube&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -17,6 +18,7 @@
   <a href="#загрузочные-флешки">Загрузочные флешки</a> ·
   <a href="https://github.com/VanSerhii/prism-files/releases">Выпуски</a> ·
   <a href="CHANGELOG.md">Что нового</a> ·
+  <a href="https://www.youtube.com/@VanSerhii">YouTube</a> ·
   <a href="#in-english">English</a>
 </p>
 
@@ -215,6 +217,10 @@ Prism Files — Copyright (C) 2026 [VanSerhii](https://github.com/VanSerhii).
 
 Сторонние компоненты и товарные знаки перечислены в [`THIRD_PARTY.md`](THIRD_PARTY.md). Названия Windows, Ubuntu, Linux Mint и других продуктов принадлежат их владельцам и используются только для описания совместимости. Для разработчиков: [`DEVELOPING.md`](DEVELOPING.md).
 
+## Автор
+
+VanSerhii — [GitHub](https://github.com/VanSerhii) · [YouTube](https://www.youtube.com/@VanSerhii)
+
 ---
 
 ## In English
@@ -231,3 +237,5 @@ Prism Files — Copyright (C) 2026 [VanSerhii](https://github.com/VanSerhii).
 The interface and the built-in help are available in 10 languages.
 
 Install the `.deb` from [Releases](https://github.com/VanSerhii/prism-files/releases), or run `./install.sh` from a clone. The program is free software under the **GNU GPL v3 or later** with additional terms under GPLv3 section 7 (`NOTICE`): keep the attribution "Based on Prism Files by VanSerhii" and mark modified versions as modified. Third-party components and trademarks are listed in [`THIRD_PARTY.md`](THIRD_PARTY.md).
+
+Author: VanSerhii — [GitHub](https://github.com/VanSerhii) · [YouTube](https://www.youtube.com/@VanSerhii)
