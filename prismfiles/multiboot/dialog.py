@@ -387,8 +387,11 @@ def dialog(parent=None, add=None, dev=None):
     pers.setToolTip(tr('Для Ubuntu и Linux Mint: файл на флешке, в котором сохраняются файлы, настройки и '
                        'установленные программы между запусками'))
     test = QPushButton(icons.svg_icon("play"), tr('Пробный запуск'))
+    chk = QPushButton(icons.svg_icon("check"), tr('Проверить флешку'))
+    chk.setToolTip(tr('Проверить, всё ли на месте для загрузки: меню, загрузчики UEFI и BIOS, файлы Windows '
+                      'и WinPE. Ничего не меняет, пока вы не нажмёте «Исправить».'))
     close = QPushButton(tr('Закрыть'))
-    for b in (prep, addb, rem, pers, test):
+    for b in (prep, addb, rem, pers, test, chk):
         btns.addWidget(b)
     helpb = QPushButton(icons.svg_icon("info"), tr('Справка'))
     def _help():
@@ -428,7 +431,7 @@ def dialog(parent=None, add=None, dev=None):
         state["mount"] = ""
         if dk is None:
             status.setText(tr('Вставьте флешку — она появится в списке.'))
-            for b in (prep, addb, rem, pers, test):
+            for b in (prep, addb, rem, pers, test, chk):
                 b.setEnabled(False)
             return
         prep.setEnabled(True)
@@ -441,11 +444,13 @@ def dialog(parent=None, add=None, dev=None):
                     ", ".join(os.path.basename(f) for f in state["pending"])))
             addb.setEnabled(False)
             rem.setEnabled(False)
+            chk.setEnabled(False)
             return
         mnt = mount_data(dk["path"])
         state["mount"] = mnt
         addb.setEnabled(bool(mnt))
         rem.setEnabled(bool(mnt))
+        chk.setEnabled(bool(mnt) and not state.get("esp"))
         if not mnt:
             status.setText(tr('Не удалось подключить раздел с образами.'))
             return
@@ -462,6 +467,7 @@ def dialog(parent=None, add=None, dev=None):
         except OSError as e:
             status.setText(str(e))
             return
+        state["items"] = items
         try:
             free = shutil.disk_usage(mnt).free
         except OSError:
@@ -528,7 +534,8 @@ def dialog(parent=None, add=None, dev=None):
     def start_esp(mnt, items):
         th = _EspSync(mnt, items)
         state["esp"] = th
-        test.setEnabled(False)      # пробный запуск отключает разделы флешки — не во время записи на неё
+        test.setEnabled(False)
+        chk.setEnabled(False)          # проверка подключает загрузочный раздел — не во время записи на него      # пробный запуск отключает разделы флешки — не во время записи на неё
         test.setToolTip(tr('Подождите: идёт подготовка загрузки Windows.'))
         base = status.text()
         has_win = any(i.get("windows") or i.get("strelec") for _p, i in items)
@@ -538,6 +545,7 @@ def dialog(parent=None, add=None, dev=None):
         def done(res):
             state["esp"] = None
             test.setEnabled(cur() is not None)
+            chk.setEnabled(bool(state.get("mount")))
             test.setToolTip("")
             notes = {"small": tr('Для установки Windows в режиме UEFI на загрузочном разделе мало места — '
                                  'подготовьте флешку заново. В режиме BIOS Windows устанавливается и так.'),
@@ -569,7 +577,7 @@ def dialog(parent=None, add=None, dev=None):
         th.start()
 
     def busy(on):
-        for b in (prep, addb, rem, pers, test, combo):
+        for b in (prep, addb, rem, pers, test, chk, combo):
             b.setEnabled(not on)
         pers.setEnabled(not on and bool(sel_casper()))
         single.setEnabled(not on and bool(sel_windows()))
@@ -606,7 +614,16 @@ def dialog(parent=None, add=None, dev=None):
             proc.start("pkexec", ["env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", "-q",
                                   "--no-install-recommends"] + miss)
             return
-        if dk["path"] == usbwriter.image_disk(os.path.expanduser("~")):
+        if dk["path"] in usbwriter.image_disks(os.path.expanduser("~")):
+            csd.warning(d, tr('Мультизагрузочная флешка'),
+                        tr('На этом диске находится ваша домашняя папка — его нельзя стереть.'))
+            return
+        same = [f for f in state["pending"] if dk["path"] in usbwriter.image_disks(f)]
+        if same:      # образ, который потом нужно добавить, лежит на этой же флешке — подготовка его сотрёт
+            csd.warning(d, tr('Мультизагрузочная флешка'),
+                        tr('Образ «{0}» лежит на этой же флешке и будет стёрт при подготовке. Сначала '
+                           'скопируйте его на компьютер или на другой диск.').format(
+                            ", ".join(os.path.basename(f) for f in same)))
             return
         if csd.ask(d, tr('Всё на флешке будет стёрто'),
                    tr('Флешка «{0}» ({1}) будет стёрта и подготовлена для нескольких систем. Продолжить?').format(
@@ -616,7 +633,7 @@ def dialog(parent=None, add=None, dev=None):
         busy(True)
         bar.setRange(0, 0)
         what.setText(tr('Размечаю флешку и ставлю загрузчик…'))
-        w = Preparer(dk["path"])
+        w = Preparer(dk)
         state["w"] = w
 
         def fin(ok, note):
@@ -652,6 +669,40 @@ def dialog(parent=None, add=None, dev=None):
             files = [f for f in files if os.path.basename(f) not in bad]
             if not files:
                 return
+        # exFAT не различает регистр: «Ubuntu.iso» и «ubuntu.iso» — один файл. Два образа с одним именем
+        # в одном добавлении — оставляем первый; образ с таким именем уже на флешке — спрашиваем
+        idir = os.path.join(mnt, ISO_DIR)
+        try:
+            have = {n.casefold(): n for n in os.listdir(idir)}
+        except OSError:
+            have = {}
+        seen, uniq, dups = set(), [], []
+        for f in files:
+            k = os.path.basename(f).casefold()
+            if k in seen:
+                dups.append(os.path.basename(f))
+                continue
+            seen.add(k)
+            uniq.append(f)
+        if dups:
+            csd.warning(d, tr('Мультизагрузочная флешка'),
+                        tr('Несколько образов с одинаковым именем — добавлен только первый:') + "\n\n" + "\n".join(dups))
+        files = [f for f in uniq if not (os.path.basename(f).casefold() in have and os.path.exists(
+            os.path.join(idir, have[os.path.basename(f).casefold()])) and os.path.samefile(
+            f, os.path.join(idir, have[os.path.basename(f).casefold()])))]      # образ с самой флешки — уже там
+        clash = [os.path.basename(f) for f in files if os.path.basename(f).casefold() in have]
+        if clash:
+            ans = csd.ask(d, tr('Мультизагрузочная флешка'),
+                          tr('На флешке уже есть образы с такими именами:') + "\n\n" + "\n".join(clash) + "\n\n" +
+                          tr('Заменить их новыми?'),
+                          [(tr('Отмена'), "no", "normal"), (tr('Пропустить их'), "skip", "normal"),
+                           (tr('Заменить'), "yes", "danger")])
+            if ans == "skip":
+                files = [f for f in files if os.path.basename(f) not in clash]
+            elif ans != "yes":
+                return
+        if not files:
+            return
         need = sum(os.path.getsize(f) for f in files)
         if need > shutil.disk_usage(mnt).free:
             csd.warning(d, tr('Мультизагрузочная флешка'), tr('На флешке не хватает места: нужно {0}.').format(
@@ -788,6 +839,53 @@ def dialog(parent=None, add=None, dev=None):
     addb.clicked.connect(do_add)
     rem.clicked.connect(do_remove)
     pers.clicked.connect(do_persist)
+    def do_check():
+        mnt = state["mount"]
+        if not mnt or state.get("esp"):
+            return
+        busy(True)
+        base = status.text()
+        status.setText(tr('Проверяю флешку…'))
+        th = Checker(mnt, state.get("items") or [])
+        state["w"] = th
+
+        def done(res):
+            state["w"] = None
+            busy(False)
+            status.setText(base)
+            if res is None:
+                csd.warning(d, tr('Проверить флешку'), tr('Проверка не удалась — подробности в журнале программы.'))
+                return
+            fixes = [x for r in res if "fix" in r and r["level"] != "ok" for x in r["fix"]]
+            if results_dialog(d, res):
+                do_fix(fixes)
+        on_ui(th.done, done, d)
+        from ..qtutil import hold as _hold
+        _hold(th)
+        th.start()
+
+    def do_fix(fixes):
+        mnt = state["mount"]
+        busy(True)
+        status.setText(tr('Исправляю…'))
+        th = Checker(mnt, [], fixes)
+        state["w"] = th
+
+        def done(ok):
+            state["w"] = None
+            busy(False)
+            if not ok:
+                csd.warning(d, tr('Проверить флешку'), tr('Не удалось исправить — подробности в журнале программы. '
+                                                          'Если ошибка повторится, подготовьте флешку заново.'))
+            state["esp_checked"] = None      # заново записать загрузочный раздел
+            refresh()
+        on_ui(th.done, done, d)
+        from ..qtutil import hold as _hold
+        _hold(th)
+        th.start()
+
+    chk.clicked.connect(do_check)
+
     def do_close():
         w = state["w"]
         if isinstance(w, Copier) and w.isRunning():
@@ -857,4 +955,5 @@ from .common import ISO_DIR  # noqa: E402,F401
 from .linux import _Persist, persist_rel  # noqa: E402,F401
 from .menu import write_menu  # noqa: E402,F401
 from .usb import Copier, DEFAULTS, Preparer, data_part, mount_data, save_settings, stick_settings, tools_missing  # noqa: E402,F401
+from .check import Checker, results_dialog  # noqa: E402,F401
 from .windows import _EspSync, _Fetch  # noqa: E402,F401

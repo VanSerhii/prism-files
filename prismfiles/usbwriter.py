@@ -31,7 +31,7 @@ def available():
 def usb_disks():
     """Съёмные USB-диски целиком: [{path, size, name, mounts:[...]}]."""
     try:
-        out = subprocess.run(["lsblk", "-J", "-b", "-p", "-o", "NAME,SIZE,MODEL,VENDOR,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINT"],
+        out = subprocess.run(["lsblk", "-J", "-b", "-p", "-o", "NAME,SIZE,MODEL,VENDOR,SERIAL,TRAN,RM,HOTPLUG,TYPE,MOUNTPOINT"],
                              capture_output=True, text=True, timeout=5).stdout
         devs = json.loads(out).get("blockdevices", [])
     except Exception:  # noqa: BLE001
@@ -53,37 +53,95 @@ def usb_disks():
         if any(m in ("/", "/boot", "/boot/efi", "/home") for _n, m in mounts):
             continue                       # системный диск на USB — не трогаем
         name = " ".join(x for x in ((d.get("vendor") or "").strip(), (d.get("model") or "").strip()) if x)
-        res.append({"path": d["name"], "size": int(d.get("size") or 0), "name": name or d["name"], "mounts": mounts})
+        res.append({"path": d["name"], "size": int(d.get("size") or 0), "name": name or d["name"], "mounts": mounts,
+                    "serial": (d.get("serial") or "").strip()})
     return res
 
 
-def image_disk(path):
-    """На каком диске лежит файл: '/dev/sdc' (весь диск, не раздел) или ''.
-    Нужно, чтобы не дать записать образ на ту же флешку, где он лежит, — иначе он сотрётся."""
-    try:
-        st = os.stat(os.path.realpath(path))
-        node = os.path.realpath(f"/sys/dev/block/{os.major(st.st_dev)}:{os.minor(st.st_dev)}")
-    except OSError:
-        return ""
-    # …/block/sdc/sdc1 → sdc;  …/block/sdc → sdc;  dm/loop — ищем «хозяина» через slaves
-    for _ in range(4):
-        if not os.path.exists(node):
-            return ""
-        if os.path.exists(os.path.join(node, "partition")):
-            node = os.path.dirname(node)
-            continue
+def disk_guard(disk, min_bytes=0):
+    """Начало привилегированного скрипта: ещё раз, уже после ввода пароля, проверить, что /dev/… — та же самая
+    флешка, которую выбрали в окне: целый USB-диск того же размера и с тем же серийным номером, без системных
+    папок. Пока спрашивали пароль, флешку могли вынуть, а её имя — отдать другому диску. При несовпадении
+    скрипт ничего не трогает и пишет PRISM_FAIL devchanged."""
+    import shlex
+    q = shlex.quote
+    return (f"_gdev={q(disk['path'])}; _gsize={int(disk.get('size') or 0)}; _gser={q(disk.get('serial') or '')}\n"
+            "_gfail() { echo \"PRISM_FAIL $1\"; exit 5; }\n"
+            "[ -b \"$_gdev\" ] || _gfail devchanged\n"
+            "[ \"$(lsblk -dno TYPE \"$_gdev\" 2>/dev/null | tr -d ' ')\" = disk ] || _gfail devchanged\n"
+            "[ \"$(lsblk -dno TRAN \"$_gdev\" 2>/dev/null | tr -d ' ')\" = usb ] || _gfail devchanged\n"
+            "[ \"$(blockdev --getsize64 \"$_gdev\" 2>/dev/null)\" = \"$_gsize\" ] || _gfail devchanged\n"
+            "if [ -n \"$_gser\" ]; then\n"
+            "  [ \"$(lsblk -dno SERIAL \"$_gdev\" 2>/dev/null | sed 's/^ *//;s/ *$//')\" = \"$_gser\" ] || _gfail devchanged\n"
+            "fi\n"
+            # все точки подключения всех разделов (у одного раздела их может быть несколько)
+            "for _gp in $(lsblk -lnpo NAME \"$_gdev\" 2>/dev/null); do\n"
+            "  while IFS= read -r _gm; do case \"$_gm\" in\n"
+            "    /|/boot|/boot/*|/efi|/home|/home/*|/usr|/usr/*|/var|/var/*|/etc|/etc/*|/opt|/opt/*|/srv|/srv/*|/root|/root/*)"
+            " _gfail devchanged;;\n"
+            "  esac; done < <(findmnt -rn -S \"$_gp\" -o TARGET 2>/dev/null)\n"
+            "done\n"
+            f"[ \"$_gsize\" -ge {int(min_bytes)} ] || _gfail small\n")
+
+
+def guard_text(code):
+    """Сообщение для PRISM_FAIL из disk_guard или ''."""
+    return {"devchanged": tr('Флешка изменилась, пока шёл запрос пароля (её вынули или подключили другую). '
+                             'Ничего не записано — выберите флешку заново.'),
+            "small": tr('Флешка слишком маленькая для этого способа записи.')}.get(code, "")
+
+
+def image_disks(path):
+    """Все физические диски, на которых лежит файл: {'/dev/sdc'} (целые диски, не разделы); пусто — не удалось
+    выяснить (сетевая папка, облако и т. п.). Для LVM, RAID и шифрованных разделов берутся все диски под ними,
+    для образа, подключённого через loop, — диск, где лежит сам файл образа.
+    Нужно, чтобы не дать стереть флешку, на которой лежит образ или домашняя папка."""
+    found, seen = set(), set()
+
+    def visit_file(fn, depth):
+        try:
+            st = os.stat(os.path.realpath(fn))
+            key = (os.major(st.st_dev), os.minor(st.st_dev))
+        except OSError:
+            return
+        if key in seen or depth > 8:
+            return
+        seen.add(key)
+        visit_node(os.path.realpath(f"/sys/dev/block/{key[0]}:{key[1]}"), depth)
+
+    def visit_node(node, depth):
+        if depth > 8 or not os.path.exists(node):
+            return
+        if os.path.exists(os.path.join(node, "partition")):      # …/block/sdc/sdc1 → sdc
+            visit_node(os.path.dirname(node), depth + 1)
+            return
         slaves = os.path.join(node, "slaves")
-        if os.path.isdir(slaves) and os.listdir(slaves):
-            node = os.path.realpath(os.path.join(slaves, sorted(os.listdir(slaves))[0]))
-            continue
+        try:
+            kids = sorted(os.listdir(slaves)) if os.path.isdir(slaves) else []
+        except OSError:
+            kids = []
+        if kids:                                                  # dm, md: все диски под ним
+            for k in kids:
+                visit_node(os.path.realpath(os.path.join(slaves, k)), depth + 1)
+            return
         loop = os.path.join(node, "loop", "backing_file")
         if os.path.exists(loop):
             try:
-                return image_disk(open(loop).read().strip())
+                with open(loop, encoding="utf-8") as fh:
+                    visit_file(fh.read().strip(), depth + 1)
             except OSError:
-                return ""
-        return "/dev/" + os.path.basename(node)
-    return ""
+                pass
+            return
+        found.add("/dev/" + os.path.basename(node))
+
+    visit_file(path, 0)
+    return found
+
+
+def image_disk(path):
+    """Один диск, на котором лежит файл ('' — не удалось выяснить). Для показа; для защиты — image_disks."""
+    d = image_disks(path)
+    return sorted(d)[0] if d else ""
 
 
 def _list_iso(path):
@@ -438,7 +496,8 @@ class Writer(_BaseWriter):
                   'dd if="$2" bs=16M count="$4" iflag=count_bytes status=progress | sha256sum; fi')
         self._emit(0, tr('Подтвердите запись паролем администратора…'), None)
         try:
-            q = self._spawn(["pkexec", "bash", "-c", script + '; [ -n "$w" ] && kill "$w" 2>/dev/null; exit 0', "bash", self.image, dev,
+            q = self._spawn(["pkexec", "bash", "-c", disk_guard(self.disk) + script +
+                             '; [ -n "$w" ] && kill "$w" 2>/dev/null; exit 0', "bash", self.image, dev,
                              "1" if self.verify else "0", str(size), self.stop_file])
         except OSError as e:
             self.finished_all.emit(False, str(e))
@@ -498,7 +557,8 @@ class Writer(_BaseWriter):
             self.finished_all.emit(False, tr('Запись отменена: пароль администратора не введён'))
             return
         if code != 0:
-            self.finished_all.emit(False, tail[-1] if tail else tr('Ошибка записи (код {0})').format(code))
+            g = next((guard_text(x.split()[1]) for x in tail if x.startswith("PRISM_FAIL ") and len(x.split()) > 1), "")
+            self.finished_all.emit(False, g or (tail[-1] if tail else tr('Ошибка записи (код {0})').format(code)))
             return
         if self.verify:
             th.join()
@@ -609,6 +669,9 @@ class WinWriter(_BaseWriter):
         "mkntfs": 'Не удалось отформатировать флешку в NTFS',
         "unattend": 'Не удалось записать настройки установки на флешку',
         "stopped": 'Запись остановлена',
+        "devchanged": 'Флешка изменилась, пока шёл запрос пароля (её вынули или подключили другую). '
+                      'Ничего не записано — выберите флешку заново.',
+        "small": 'Флешка слишком маленькая для этого способа записи.',
     }
     DATA_FROM, DATA_TO = 40, 960
 
@@ -636,7 +699,7 @@ class WinWriter(_BaseWriter):
                 f.write(self.unattend)
             os.chmod(ua_path, 0o644)
         try:
-            q = self._spawn(["pkexec", "bash", "-c", WIN_SCRIPT, "bash", self.image, dev, label,
+            q = self._spawn(["pkexec", "bash", "-c", disk_guard(self.disk) + WIN_SCRIPT, "bash", self.image, dev, label,
                              "1" if self.bios else "0", ua_path, self.stop_file])
         except OSError as e:
             self.finished_all.emit(False, str(e))
@@ -2308,7 +2371,7 @@ def dialog(image, parent=None):
         if it is None:
             return
         disk = it.data(Qt.UserRole)
-        if disk["path"] == image_disk(image):
+        if disk["path"] in image_disks(image):
             csd.warning(d, tr('Записать на флешку'), tr('Образ находится на этой флешке: запись стёрла бы его. '
                                                         'Скопируйте образ на компьютер или выберите другую флешку.'))
             return

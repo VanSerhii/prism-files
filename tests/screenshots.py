@@ -21,7 +21,7 @@ for k in ("XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"):
     os.environ[k] = os.path.join(_HOME, k.lower())
 os.environ.setdefault("LANG", "ru_RU.UTF-8")
 
-from PySide6.QtCore import Qt, QTimer, QSize  # noqa: E402
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtGui import QImage, QColor, QPainter, QLinearGradient  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 

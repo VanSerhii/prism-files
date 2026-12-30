@@ -41,6 +41,7 @@
   <supports><control>pointing</control><control>keyboard</control></supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.6.0" date="2026-12-30"><description><p>Multiboot USB stick: several Linux systems, original Windows 10/11 and WinPE Sergei Strelec on one stick with a UEFI and BIOS boot menu, a memory test item, a "Check stick" button and safer preparation and updating. New settings window with search, correct display of texts in old encodings, AppImage files start with a double click.</p></description></release>
     <release version="1.5.0" date="2026-12-22"><description><p>Write ISO, IMG and DMG images to USB drives (Windows with UEFI and BIOS boot, Linux, macOS) with image recognition, Windows 10/11 setup options, a trial run in a virtual machine, live speed chart and log. Checksums, phone photo import, Bluetooth sending, trash page, disk images and encrypted partitions. Faster start and theme switching.</p></description></release>
     <release version="1.4.1" date="2026-12-21"><description><p>Fixes: theme cards in settings, radio buttons in the dark theme, file icons without an icon theme, terminal on systems without the selected locale.</p></description></release>
     <release version="1.4.0" date="2026-12-21"><description><p>Tab sessions, batch photo processing, file notes, custom keyboard shortcuts, paste clipboard images into folders.</p></description></release>

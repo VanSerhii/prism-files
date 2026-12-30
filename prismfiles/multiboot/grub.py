@@ -125,18 +125,44 @@ def plain_grub(mnt):
         if r.returncode != 0 or not os.path.getsize(tmp):
             raise OSError("grub-mkimage: " + (r.stderr or "").strip()[-200:])
         # модули на флешке — той же версии, что и загрузчик
-        if os.path.isdir(moddir + ".new"):
-            shutil.rmtree(moddir + ".new")
+        for x in (moddir + ".new", moddir + ".old"):
+            if os.path.isdir(x) and (x.endswith(".new") or os.path.isdir(moddir)):
+                shutil.rmtree(x)                    # остатки прошлой прерванной замены
+        if os.path.isdir(moddir + ".old"):          # прошлая замена прервалась без модулей — вернуть прежние
+            os.rename(moddir + ".old", moddir)
         shutil.copytree(lib, moddir + ".new", ignore=shutil.ignore_patterns("*.efi", "*.img", "*.signed",
                                                                              "monolithic", "*.module"))
-        if os.path.isdir(moddir):
-            shutil.rmtree(moddir)
-        os.rename(moddir + ".new", moddir)
-        if os.path.isdir(moddir + ".214"):          # копия от ручной проверки
-            shutil.rmtree(moddir + ".214")
+        if not os.path.isfile(os.path.join(moddir + ".new", "normal.mod")):
+            raise OSError("grub: normal.mod missing in " + lib)
         target = next((os.path.join(boot, n) for n in os.listdir(boot) if n.lower() == "bootx64.efi"),
                       os.path.join(boot, "BOOTX64.EFI"))
-        os.replace(tmp, target)
+        if not os.path.isfile(target) and os.path.isfile(target + ".old"):
+            os.replace(target + ".old", target)     # прошлая замена прервалась без загрузчика — вернуть прежний
+        # загрузчик и модули меняются вместе: GRUB с модулями другой версии не запускает меню.
+        # Прежние модули и загрузчик держим рядом, пока не встанут новые, и при ошибке возвращаем
+        had_mod, had_efi = os.path.isdir(moddir), os.path.isfile(target)
+        if had_mod:
+            os.rename(moddir, moddir + ".old")
+        if had_efi:
+            os.replace(target, target + ".old")
+        try:
+            os.rename(moddir + ".new", moddir)
+            os.replace(tmp, target)
+        except OSError:
+            if os.path.isdir(moddir) and had_mod:
+                shutil.rmtree(moddir, ignore_errors=True)
+            if had_mod and os.path.isdir(moddir + ".old"):
+                os.rename(moddir + ".old", moddir)
+            if had_efi and os.path.isfile(target + ".old"):
+                os.replace(target + ".old", target)
+            raise
+        for x in (moddir + ".old", target + ".old"):
+            if os.path.isdir(x):
+                shutil.rmtree(x, ignore_errors=True)
+            elif os.path.isfile(x):
+                os.remove(x)
+        if os.path.isdir(moddir + ".214"):          # копия от ручной проверки
+            shutil.rmtree(moddir + ".214")
         for n in os.listdir(boot):
             if n.lower() in ("grubx64.efi", "mmx64.efi", "fbx64.efi", "grub.cfg", "bootx64.csv", "bootx64.efi.214"):
                 os.remove(os.path.join(boot, n))

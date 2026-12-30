@@ -50,7 +50,7 @@ def analyze(iso):
                                                             "i": find("live", r"^initrd")})
         elif fs.file_size("images/pxeboot/vmlinuz") and fs.names("LiveOS"):
             info.update(kind="fedora", ok=True, files={"k": "/images/pxeboot/vmlinuz",
-                                                       "i": "/images/pxeboot/initrd.img"})
+                                                       "i": find("images/pxeboot", r"^initrd(\.img)?$")})
         elif fs.file_size("arch/boot/x86_64/vmlinuz-linux"):
             uc = [f"/arch/boot/{n}" for n in fs.names("arch/boot") if n.endswith("-ucode.img")]
             info.update(kind="arch", ok=True, files={"k": "/arch/boot/x86_64/vmlinuz-linux",
@@ -60,6 +60,13 @@ def analyze(iso):
                                                      "i": "/boot/x86_64/loader/initrd"})
         else:
             info["why"] = tr('Не знаю, как загрузить этот образ из файла — для него лучше обычная запись на флешку.')
+        if info.get("ok") and info.get("kind") != "loopcfg":
+            # ядро и initrd должны быть на месте и не пустые — иначе пункт меню не загрузится
+            fl = info.get("files") or {}
+            paths = [fl.get("k", "")] + (fl.get("i") or "").split()
+            if len(paths) < 2 or not all(x and (fs.file_size(x.lstrip("/")) or 0) > 0 for x in paths):
+                info.update(ok=False, why=tr('В образе нет ядра или initrd там, где их ищет загрузчик, — для него '
+                                             'лучше обычная запись на флешку.'))
         info["label"] = fs.label
     finally:
         r.close()

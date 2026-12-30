@@ -5,19 +5,32 @@ import re
 from ..i18n import tr
 
 
+_GRUB_PATH = re.compile(r"^/[A-Za-z0-9._+/-]+$")
+_GRUB_ARG = re.compile(r"^[A-Za-z0-9._,:=/+@%-]+$")
+
+
+def safe_args(args):
+    """Параметры ядра из меню самого образа: только простые слова — без кавычек, ; { } $ и прочего,
+    что GRUB понял бы как часть скрипта, а не как параметр."""
+    return [a for a in args if isinstance(a, str) and _GRUB_ARG.match(a)]
+
+
 def _entry(rel, info, persist=None):
     """Пункт меню GRUB для одного образа (persist — с хранилищем изменений, только для casper)."""
     t = info["title"] + (" — " + tr('с сохранением изменений') if persist else "")
-    t = t.replace('"', "'").replace("$", "\\$")
-    iso = "/" + rel.replace("\\", "/").lstrip("/")
+    t = grub_str(t)
+    iso = grub_str("/" + rel.replace("\\", "/").lstrip("/"))
     k, i = info["files"].get("k", ""), info["files"].get("i", "")
+    # пути ядра и initrd вставляются в команды GRUB без кавычек: только простые символы
+    if info["kind"] != "loopcfg" and (not i or not all(_GRUB_PATH.match(x) for x in [k] + i.split())):
+        return ""
     head = f'menuentry "{t}" {{\n  set isofile="{iso}"\n  loopback loop "$isofile"\n'
     kind = info["kind"]
     if kind == "loopcfg":
         body = ('  set iso_path="$isofile"\n  export iso_path\n  set root=(loop)\n'
                 '  configfile /boot/grub/loopback.cfg\n')
     elif kind == "casper":
-        body = _casper_lines(k, i, info.get("args") or ["quiet", "splash", "---"], persist)
+        body = _casper_lines(k, i, safe_args(info.get("args") or []) or ["quiet", "splash", "---"], persist)
     elif kind == "debian-live":
         body = (f'  linux (loop){k} boot=live components findiso="$isofile" quiet splash\n'
                 f'  initrd (loop){i}\n')
@@ -96,9 +109,19 @@ def auto_update(only=None):
             try:
                 items = write_menu(mnt)
                 done.append(mnt)
-                sync_esp(mnt, items)
-            except Exception:  # noqa: BLE001
-                pass
+                res = sync_esp(mnt, items)
+                if res == "error":
+                    # меню уже отмечено готовым, а загрузочный раздел не обновился — снять отметку,
+                    # иначе при следующем подключении флешка будет считаться обновлённой и раздел не повторится
+                    _mb_log(f"auto: ESP sync failed on {mnt}, will retry")
+                    try:
+                        os.remove(os.path.join(mnt, DIR, "state.json"))
+                    except OSError:
+                        pass
+                elif res == "small":
+                    _mb_log(f"auto: ESP too small on {mnt}")
+            except Exception as e:  # noqa: BLE001
+                _mb_log(f"auto: update failed on {mnt}: {e}")
     finally:
         _auto_lock.release()
     return done
@@ -141,6 +164,16 @@ submenu "{title}" {{
   fi
 }}
 """
+
+
+def _put(path, text):
+    """Записать файл целиком: во временный, на диск, затем на место."""
+    tmp = path + ".new"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
 
 
 def write_menu(mount):
@@ -205,13 +238,7 @@ def write_menu(mount):
              'set menu_color_normal=light-gray/black', 'set menu_color_highlight=black/light-cyan', '']
     head = len(lines)
     wdir = os.path.join(mount, DIR, "win")
-    if wins and has_wb:
-        os.makedirs(wdir, exist_ok=True)
-        for f in os.listdir(wdir):
-            try:
-                os.remove(os.path.join(wdir, f))
-            except OSError:
-                pass
+    side = {}      # файлы для пунктов Windows (какой ISO, ответы установщику): пишутся вместе с меню, не раньше
     n = 0
     for p, info in items:
         if not info["ok"]:
@@ -227,23 +254,21 @@ def write_menu(mount):
                 lines.append(_entry(rel, info, pr))
             continue
         n += 1
-        with open(os.path.join(wdir, f"{n}.txt"), "w", newline="\r\n") as f:
-            f.write("\\" + rel.replace("/", "\\") + "\n")
+        side[f"{n}.txt"] = "\\" + rel.replace("/", "\\") + "\r\n"
         from .. import winsetup
-        with open(os.path.join(wdir, f"{n}-au.xml"), "w", encoding="utf-8") as f:
-            f.write(winsetup.build({"bypass": True, "no_account": True}, info.get("archs") or ["x64"]))
+        side[f"{n}-au.xml"] = winsetup.build({"bypass": True, "no_account": True}, info.get("archs") or ["x64"])
         lines.append(_win_entry(rel, info, n, info["title"] + " — " + tr('установка'), False))
         lines.append(_win_entry(rel, info, n, info["title"] + " — " +
                                 tr('без проверки TPM и учётной записи Microsoft'), True))
     st = stick_settings(mount)
     if st["others"]:
-        q = lambda t: t.replace('"', "'")  # noqa: E731
+        q = lambda t: grub_str(t.replace('"', "'"))  # noqa: E731
         lines.append(OTHERS_CFG.format(
             title=q(tr('Другие образы (поиск в папке iso)')),
             win=q(tr('Windows: откройте на компьютере окно «Мультизагрузочная флешка» в Prism Files — образ появится в главном меню.')),
             fail=q(tr('Этот образ не удалось запустить автоматически.')),
             empty=q(tr('В папке iso нет образов')), cpio=CASPER_CPIO))
-    q = lambda t: t.replace('"', "'")  # noqa: E731
+    q = lambda t: grub_str(t.replace('"', "'"))  # noqa: E731
     nomt = q(tr('Проверка памяти не найдена на загрузочном разделе: установите на компьютере пакет memtest86+ и '
                 'откройте окно «Мультизагрузочная флешка» в Prism Files.'))
     lines.append(
@@ -265,8 +290,8 @@ def write_menu(mount):
         f'    menuentry "{q(tr("Режим экрана для Windows: стандартный (выбрать — переключить)"))}" '
         f'{{ set prism_keepvideo=1; {flip} }}\n'
         '  fi\nfi\n')
-    lines += ['menuentry "' + tr('Перезагрузить') + '" { reboot }',
-              'menuentry "' + tr('Выключить') + '" { halt }']
+    lines += ['menuentry "' + q(tr('Перезагрузить')) + '" { reboot }',
+              'menuentry "' + q(tr('Выключить')) + '" { halt }']
     # текстовое меню: те же пункты, но надписи латиницей (в текстовом режиме прошивки кириллицы нет)
     body = "\n".join(lines[head:])
     text_body = re.sub(r'((?:menuentry|submenu|echo) ")([^"]*)(")', lambda m: m.group(1) + _ascii(m.group(2)) + m.group(3),
@@ -274,22 +299,27 @@ def write_menu(mount):
     text_body += (f'\nmenuentry "Graphical menu" {{ set prism_text=0; save_env -f /{DIR}/grubenv prism_text; '
                   f'configfile /{DIR}/menu.cfg }}\n')
     # два отдельных файла: большой блок if…else с пунктами меню внутри GRUB разбирал неверно
-    for name, text in (("menu-text.cfg", text_body), ("menu-gfx.cfg", body + "\n")):
-        tmp = os.path.join(mount, DIR, name + ".new")
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(text)
-        os.replace(tmp, os.path.join(mount, DIR, name))
     lines = lines[:head] + [f'if [ "$prism_text" = 1 ]; then source /{DIR}/menu-text.cfg; '
                             f'else source /{DIR}/menu-gfx.cfg; fi', '']
-    tmp = os.path.join(mount, DIR, "menu.cfg.new")
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
-    os.replace(tmp, os.path.join(mount, DIR, "menu.cfg"))
+    # сначала две части меню, потом главный файл, последним — отметка «меню готово»: если запись прервётся,
+    # отметки нет, и при следующем подключении флешки меню пересоберётся. Каждый файл — сначала на флешку
+    # (fsync), потом на своё место: после выключения питания там не окажется пустого файла
+    if side:
+        os.makedirs(wdir, exist_ok=True)
+    for name, text in side.items():
+        _put(os.path.join(wdir, name), text)
+    for name, text in (("menu-text.cfg", text_body), ("menu-gfx.cfg", body + "\n"), ("menu.cfg", "\n".join(lines))):
+        _put(os.path.join(mount, DIR, name), text)
+    try:                                         # лишние файлы прежних пунктов Windows — после нового меню
+        for f in os.listdir(wdir):
+            if f not in side and os.path.isfile(os.path.join(wdir, f)):
+                os.remove(os.path.join(wdir, f))
+    except OSError:
+        pass
     try:
         import json
         sig, _busy = _signature(mount)
-        with open(os.path.join(mount, DIR, "state.json"), "w", encoding="utf-8") as f:
-            json.dump({"sig": sig, "menu": MENU_VER}, f)
+        _put(os.path.join(mount, DIR, "state.json"), json.dumps({"sig": sig, "menu": MENU_VER}))
     except OSError:
         pass
     return items
@@ -298,7 +328,7 @@ def write_menu(mount):
 # Имена из соседних частей — в конце файла: функции обращаются к ним только при вызове,
 # так части могут ссылаться друг на друга без круговых импортов.
 from .analyzer import analyze  # noqa: E402,F401
-from .common import DIR, ISO_DIR, MENU_VER, _ascii, _mb_log, _safe_name  # noqa: E402,F401
+from .common import DIR, ISO_DIR, MENU_VER, _ascii, _mb_log, _safe_name, grub_str  # noqa: E402,F401
 from .grub import _ensure_theme  # noqa: E402,F401
 from .linux import CASPER_CPIO, _casper_lines, _write_casper_cpio, persist_rel  # noqa: E402,F401
 from .usb import mounted_sticks, stick_settings  # noqa: E402,F401

@@ -12,10 +12,21 @@ from ..i18n import tr
 CONSOLE = 'if [ "$prism_keepvideo" != 1 ]; then terminal_output console; fi'
 
 
+_ISO_PATH = re.compile(r"^/[A-Za-z0-9._+/-]+$")    # пути внутри образа идут в команды GRUB без кавычек
+
+
+def _msg(text):
+    """Сообщение для echo "…" в меню GRUB."""
+    return grub_str(text.replace('"', "'"))
+
+
 def _win_entry(rel, info, n, title, au):
     f = info["files"]
-    t = title.replace('"', "'").replace("$", "\\$")
-    iso = "/" + rel.replace("\\", "/").lstrip("/")
+    if not all(_ISO_PATH.match(f.get(x) or "") for x in ("bcd", "sdi", "wim")) or \
+            (f.get("bootmgr") and not _ISO_PATH.match(f["bootmgr"])):
+        return ""
+    t = grub_str(title)
+    iso = grub_str("/" + rel.replace("\\", "/").lstrip("/"))
     pm = "/" + DIR
     parts = []
     if f.get("bootmgr"):
@@ -29,12 +40,12 @@ def _win_entry(rel, info, n, title, au):
     rd = " ".join(parts)
     msg = tr('Для установки Windows в режиме UEFI откройте на компьютере окно «Мультизагрузочная флешка» в '
              'Prism Files: оно подготовит загрузочный раздел. Если раздел мал — подготовьте флешку заново.')
-    msg = msg.replace('"', "'")
+    msg = _msg(msg)
     aup = f"{pm}/win/{n}-au.xml" if au else ""
-    wait = tr('Загружаю установщик Windows — это может занять 1–3 минуты…').replace('"', "'")
-    fail = tr('Prism Files: установщик Windows не запустился. Сфотографируйте этот экран — выше написана причина.'
-              ).replace('"', "'")
-    native = tr('Запускаю установщик Windows…').replace('"', "'")
+    wait = _msg(tr('Загружаю установщик Windows — это может занять 1–3 минуты…'))
+    fail = _msg(tr('Prism Files: установщик Windows не запустился. Сфотографируйте этот экран — выше написана '
+                   'причина.'))
+    native = _msg(tr('Запускаю установщик Windows…'))
     return (f'menuentry "{t}" {{\n'
             f'  set prism_iso="{iso}"\n  set prism_au="{aup}"\n  set prism_pe=""\n'
             f'  save_env -f {pm}/grubenv prism_iso prism_au prism_pe\n'   # какой образ выбран — читает prismmb.cmd в Windows
@@ -75,13 +86,12 @@ def _win_entry(rel, info, n, title, au):
 
 def _pe_entry(rel, info):
     """Пункт меню для WinPE Стрельца: его же загрузчик Windows с загрузочного раздела (меню версий — его BCD)."""
-    t = info["title"].replace('"', "'").replace("$", "\\$")
-    iso = "/" + rel.replace("\\", "/").lstrip("/")
+    t = grub_str(info["title"])
+    iso = grub_str("/" + rel.replace("\\", "/").lstrip("/"))
     pm = "/" + DIR
-    msg = tr('Откройте на компьютере окно «Мультизагрузочная флешка» в Prism Files: оно подготовит загрузочный '
-             'раздел. Если раздел мал — подготовьте флешку заново.').replace('"', "'")
-    fail = tr('Prism Files: WinPE не запустился. Сфотографируйте этот экран — выше написана причина.'
-              ).replace('"', "'")
+    msg = _msg(tr('Откройте на компьютере окно «Мультизагрузочная флешка» в Prism Files: оно подготовит '
+                  'загрузочный раздел. Если раздел мал — подготовьте флешку заново.'))
+    fail = _msg(tr('Prism Files: WinPE не запустился. Сфотографируйте этот экран — выше написана причина.'))
     return (f'menuentry "{t}" {{\n'
             f'  set prism_iso="{iso}"\n  set prism_au=""\n  set prism_pe="1"\n'
             f'  save_env -f {pm}/grubenv prism_iso prism_au prism_pe\n'   # какой ISO подключить — читает prismmb.cmd
@@ -256,7 +266,7 @@ def _old_files(pd):
     import json
     try:
         with open(os.path.join(pd, "win.json"), encoding="utf-8") as fh:
-            return [n for n in json.load(fh).get("files", []) if ".." not in n.split("/")]
+            return _state_files(json.load(fh))
     except (OSError, ValueError, AttributeError):
         return []
 
@@ -331,20 +341,27 @@ def _sync_esp(mount, wins, mnt, imageinfo):
             final = os.path.join(mnt, dst)
             os.makedirs(os.path.dirname(final), exist_ok=True)
             tmp = final + ".part"
-            with open(tmp, "wb") as out:
-                _reserve(out.fileno(), size)
-                off = 0
-                while off < size:
-                    chunk = fs.read_file(src.lstrip("/"), limit=16 << 20, offset=off)
-                    if not chunk:
-                        raise OSError("read " + src)
-                    out.write(chunk)
-                    off += len(chunk)
-                out.flush()
-                os.fsync(out.fileno())
-            if dst.endswith("boot.wim") and mode == "native":
-                _inject(tmp)
-            os.replace(tmp, final)
+            try:
+                with open(tmp, "wb") as out:
+                    _reserve(out.fileno(), size)
+                    off = 0
+                    while off < size:
+                        chunk = fs.read_file(src.lstrip("/"), limit=16 << 20, offset=off)
+                        if not chunk:
+                            raise OSError("read " + src)
+                        out.write(chunk)
+                        off += len(chunk)
+                    out.flush()
+                    os.fsync(out.fileno())
+                if dst.endswith("boot.wim") and mode == "native":
+                    _inject(tmp)
+                os.replace(tmp, final)
+            finally:
+                if os.path.exists(tmp):          # не вышло — не оставлять на разделе недописанный файл
+                    try:
+                        os.remove(tmp)
+                    except OSError:
+                        pass
     except (OSError, subprocess.SubprocessError) as e:
         _mb_log("esp: " + str(e))
         return "error"
@@ -357,26 +374,49 @@ def _sync_esp(mount, wins, mnt, imageinfo):
     wb = next((x for x in (os.path.join(WINPE, "wimboot"), os.path.join(_cache(), "wimboot")) if _wimboot_ok(x)), "")
     if wb:                              # запасной путь; без него остаётся основной — загрузчик Windows
         shutil.copyfile(wb, os.path.join(pd, "wimboot.efi"))
-    with open(os.path.join(pd, "win.json"), "w", encoding="utf-8") as fh:
-        json.dump(dict(want, files=[d for _s, d in copies]), fh)
+    state_p = os.path.join(pd, "win.json")
+    try:                                         # файл состояния — целиком или никак
+        with open(state_p + ".new", "w", encoding="utf-8") as fh:
+            json.dump(dict(want, files=[d for _s, d in copies]), fh)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(state_p + ".new", state_p)
+    except OSError as e:
+        _mb_log("esp state: " + str(e))
+        return "error"
     os.sync()
     return "ok"
 
 
 PE_STATE = "sstr.json"
 
-# memtest86+ (GPL-2.0) из пакета системы memtest86+: x64.efi — для UEFI, x64.bin — для BIOS (linux16)
-MEMTEST_SRC = {"memtest.efi": ("/boot/memtest86+x64.efi", "/usr/lib/memtest86+/memtest86+x64.efi"),
+# memtest86+ (GPL-2.0) из пакета системы memtest86+: x64.efi — для UEFI, x64.bin — для BIOS (linux16).
+# С версии 8 пакет ставит один файл /boot/mt86+x64: он и программа UEFI, и ядро для linux16 — годится для обоих
+MEMTEST_SRC = {"memtest.efi": ("/boot/memtest86+x64.efi", "/usr/lib/memtest86+/memtest86+x64.efi", "/boot/mt86+x64"),
                "memtest.bin": ("/boot/memtest86+x64.bin", "/usr/lib/memtest86+/memtest86+x64.bin",
-                               "/boot/memtest86+.bin")}
+                               "/boot/memtest86+.bin", "/boot/mt86+x64")}
+
+
+def memtest_source(name):
+    """Файл memtest86+ системы для memtest.efi (нужна программа UEFI: «MZ» в начале) или memtest.bin
+    (нужно ядро, которое понимает linux16: «HdrS» по смещению 0x202), или ''."""
+    for c in MEMTEST_SRC.get(name, ()):
+        try:
+            with open(c, "rb") as f:
+                head = f.read(0x206)
+        except OSError:
+            continue
+        if (name == "memtest.efi" and head[:2] == b"MZ") or (name == "memtest.bin" and head[0x202:0x206] == b"HdrS"):
+            return c
+    return ""
 
 
 def sync_memtest(mnt):
     """Положить memtest86+ на загрузочный раздел (если пакет установлен в системе); копируется, только если изменился."""
     pd = os.path.join(mnt, "EFI", "prism")
     done = False
-    for name, cands in MEMTEST_SRC.items():
-        src = next((c for c in cands if os.path.isfile(c)), "")
+    for name in MEMTEST_SRC:
+        src = memtest_source(name)
         if not src:
             continue
         dst = os.path.join(pd, name)
@@ -428,7 +468,9 @@ def _sync_pe(mount, pes, mnt, imageinfo):
             old_state = json.load(fh)
     except (OSError, ValueError):
         old_state = {}
-    old_files = [n for n in old_state.get("files", []) if ".." not in n.split("/")]
+    old_files = _state_files(old_state)
+    if not isinstance(old_state, dict):
+        old_state = {}
     if not pes:
         if old_files:
             _rm(mnt, old_files)
@@ -472,18 +514,33 @@ def _sync_pe(mount, pes, mnt, imageinfo):
         _rm(mnt, old_files)
         for src, dst in copies:
             final = os.path.join(mnt, dst)
-            tmp = _copy_iso_file(fs, src, final)
-            if dst.lower().endswith(".wim"):
-                _inject(tmp)
-            os.replace(tmp, final)
+            tmp = final + ".part"
+            try:
+                tmp = _copy_iso_file(fs, src, final)
+                if dst.lower().endswith(".wim"):
+                    _inject(tmp)
+                os.replace(tmp, final)
+            finally:
+                if os.path.exists(tmp):          # не вышло — не оставлять на разделе недописанный файл
+                    try:
+                        os.remove(tmp)
+                    except OSError:
+                        pass
     except (OSError, subprocess.SubprocessError) as e:
         _mb_log("pe: " + str(e))
         return "error"
     finally:
         r.close()
         BUSY_MOUNTS.discard(mnt)
-    with open(state_p, "w", encoding="utf-8") as fh:
-        json.dump(dict(want, files=[d for _s, d in copies]), fh)
+    try:                                         # файл состояния — целиком или никак
+        with open(state_p + ".new", "w", encoding="utf-8") as fh:
+            json.dump(dict(want, files=[d for _s, d in copies]), fh)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(state_p + ".new", state_p)
+    except OSError as e:
+        _mb_log("pe state: " + str(e))
+        return "error"
     os.sync()
     return "ok"
 
@@ -516,6 +573,6 @@ class _Fetch(QThread):
 
 # Имена из соседних частей — в конце файла: функции обращаются к ним только при вызове,
 # так части могут ссылаться друг на друга без круговых импортов.
-from .common import DIR, _cache, _mb_log, _reserve, _rm  # noqa: E402,F401
+from .common import DIR, _cache, _mb_log, _reserve, _rm, _state_files, grub_str  # noqa: E402,F401
 from .grub import plain_grub  # noqa: E402,F401
 from .usb import esp_of  # noqa: E402,F401

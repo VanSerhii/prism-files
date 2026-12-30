@@ -15,12 +15,14 @@ dev="$1"
 fail() { echo "PRISM_FAIL $1"; umount "$em" 2>/dev/null; rmdir "$em" 2>/dev/null; exit 4; }
 em=$(mktemp -d /tmp/prism-mbefi.XXXX)
 for p in $(lsblk -lnpo NAME "$dev"); do umount "$p" 2>/dev/null; done
-echo "PRISM_STEP partition"
-wipefs -a "$dev" >/dev/null 2>&1 || fail wipefs
+for p in $(lsblk -lnpo NAME "$dev"); do findmnt -rn -S "$p" >/dev/null 2>&1 && fail busy; done   # не отключился — не стираем
 mib=$(( $(blockdev --getsize64 "$dev") / 1048576 ))
 esp=66
 [ "$mib" -ge 7000 ] && esp=1400          # место для установщика Windows в режиме UEFI
 [ "$mib" -ge 14000 ] && esp=3072         # и для WinPE (Стрелец: все его .wim — около 1,6 ГБ)
+[ $(( mib - esp - 2 )) -ge 256 ] || fail small     # размер проверяем до того, как что-то стереть
+echo "PRISM_STEP partition"
+wipefs -a "$dev" >/dev/null 2>&1 || fail wipefs
 printf 'label: dos\n,%sM,7,*\n,,ef\n' $(( mib - esp - 2 )) | sfdisk --quiet "$dev" || fail sfdisk
 partprobe "$dev" 2>/dev/null; udevadm settle 2>/dev/null; sleep 2
 p1=$(lsblk -lnpo NAME,TYPE "$dev" | awk '$2=="part"{print $1; exit}')
@@ -45,7 +47,13 @@ set esp=$root
 insmod part_msdos
 insmod exfat
 insmod fat
-search --no-floppy --set=data --file /prism-multiboot/menu.cfg
+insmod regexp
+# сначала — первый раздел той же флешки, с которой запущен GRUB: если подключено несколько подготовленных
+# флешек, меню и образы должны быть свои, а не с соседней
+set data=
+regexp --set=1:pdisk '^([^,]+),' "$root"
+if [ -n "$pdisk" -a -f ($pdisk,msdos1)/prism-multiboot/menu.cfg ]; then set data=$pdisk,msdos1; fi
+if [ -z "$data" ]; then search --no-floppy --set=data --file /prism-multiboot/menu.cfg; fi
 if [ -n "$data" ]; then
   set root=$data
   configfile ($data)/prism-multiboot/menu.cfg
@@ -111,8 +119,8 @@ def tools_missing():
         pk.append("grub-efi-amd64-bin")
     if not os.path.isdir("/usr/lib/grub/i386-pc"):
         pk.append("grub-pc-bin")
-    from .windows import MEMTEST_SRC
-    if not any(os.path.isfile(c) for cands in MEMTEST_SRC.values() for c in cands):
+    from .windows import MEMTEST_SRC, memtest_source
+    if not any(memtest_source(n) for n in MEMTEST_SRC):
         pk.append("memtest86+")            # пункт «Проверка оперативной памяти» в меню флешки
     return sorted(set(pk))
 
@@ -191,13 +199,16 @@ class Preparer(QThread):
         _mb_log("prepare: " + str(text))
         self.finished_all.emit(False, text)
 
-    def __init__(self, dev):
+    def __init__(self, disk):
         super().__init__()
-        self.dev = dev
+        self.disk = disk                 # словарь из usbwriter.usb_disks(): путь, размер, серийный номер
+        self.dev = disk["path"]
 
     def run(self):
         try:
-            p = subprocess.Popen(["pkexec", "bash", "-c", PREP_SCRIPT, "bash", self.dev], stdout=subprocess.PIPE,
+            from ..usbwriter import disk_guard
+            p = subprocess.Popen(["pkexec", "bash", "-c", disk_guard(self.disk) + PREP_SCRIPT, "bash", self.dev],
+                                 stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, text=True)
         except OSError as e:
             self._fail(str(e))
@@ -221,6 +232,9 @@ class Preparer(QThread):
             msgs = {"mkexfat": tr('Не удалось создать раздел exFAT (нужен пакет exfatprogs)'),
                     "sfdisk": tr('Не удалось разметить флешку'), "wipefs": tr('Флешка занята другой программой'),
                     "nopart": tr('Система не увидела новые разделы — выньте флешку и вставьте снова')}
+            from ..usbwriter import guard_text
+            msgs.update({k: guard_text(k) for k in ("devchanged", "small")})
+            msgs["busy"] = tr('Флешку не удалось отключить — закройте программы, которые её используют, и повторите.')
             self._fail(msgs.get(fail, tr('Ошибка подготовки флешки') + f" ({fail or code})"))
             return
         note = ""
@@ -243,6 +257,10 @@ class Copier(QThread):
     def stop(self):
         self._stop = True
 
+    def _fail(self, text):
+        _mb_log("copy: " + str(text))
+        self.finished_all.emit(False, text)
+
     def run(self):
         from ..utils import BUSY_MOUNTS, mount_of
         mroot = mount_of(self.dest)[0]
@@ -258,6 +276,9 @@ class Copier(QThread):
         os.makedirs(self.dest, exist_ok=True)
         for n, f in enumerate(self.files, 1):
             out = os.path.join(self.dest, os.path.basename(f))
+            if os.path.isdir(out) or os.path.islink(out):        # на месте образа — папка или ссылка: не трогаем
+                self._fail(f"{os.path.basename(f)}: " + tr('на флешке на этом месте папка или ссылка'))
+                return
             part = out + ".part"
             name = os.path.basename(f)
             try:
@@ -283,6 +304,8 @@ class Copier(QThread):
                         self.progress.emit(done, total, n, len(self.files), name)
                     dst.flush()
                     os.fsync(dst.fileno())
+                    if dst.tell() != os.path.getsize(f):         # образ изменился, пока копировали
+                        raise OSError(0, tr('размер образа изменился во время копирования'))
                 os.replace(part, out)
             except InterruptedError:
                 try:

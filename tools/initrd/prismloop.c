@@ -55,6 +55,7 @@ struct dm_target_spec {
 struct vol {
     int fd;
     uint32_t bps, spc, fat_off, heap_off, root;   /* байт в секторе, секторов в кластере, смещения в секторах */
+    uint32_t clmax;                               /* номер последнего кластера + 1 (ClusterCount + 2) */
 };
 
 static int rd(int fd, uint64_t off, void *buf, size_t n) {
@@ -67,7 +68,9 @@ static uint64_t cl_off(struct vol *v, uint32_t c) {
 
 static uint32_t fat_next(struct vol *v, uint32_t c) {
     uint32_t n = 0xFFFFFFFF;
+    if (c < 2 || c >= v->clmax) return 0xFFFFFFFF;
     rd(v->fd, (uint64_t)v->fat_off * v->bps + (uint64_t)c * 4, &n, 4);
+    if (n >= v->clmax && n < 0xFFFFFFF7) return 0xFFFFFFFF;   /* испорченная цепочка — считаем концом */
     return n;
 }
 
@@ -77,7 +80,7 @@ static uint8_t *read_dir(struct vol *v, uint32_t first, uint64_t len, int nofat,
     uint8_t *buf = malloc(cap);
     uint32_t c = first;
     if (!buf) return NULL;
-    while (c >= 2 && c < 0xFFFFFFF7 && used + csz <= cap) {
+    while (c >= 2 && c < v->clmax && used + csz <= cap) {
         if (rd(v->fd, cl_off(v, c), buf + used, csz)) break;
         used += csz;
         if (nofat) {
@@ -170,12 +173,25 @@ static int open_vol(const char *dev, uint32_t serial, struct vol *v) {
     uint32_t ser;
     memcpy(&ser, b + 100, 4);
     if (ser != serial && !any_serial) { close(fd); return -1; }
+    /* загрузочный сектор может быть испорчен: проверить всё, из чего дальше считаются смещения */
+    uint64_t vol_len;
+    uint32_t fat_len, cl_count;
+    memcpy(&vol_len, b + 72, 8);
+    memcpy(&fat_len, b + 84, 4);
+    memcpy(&cl_count, b + 92, 4);
+    if (b[108] < 9 || b[108] > 12 || b[109] > 25 - b[108]) { close(fd); return -1; }  /* сектор 512–4096, кластер ≤ 32 МБ */
     v->fd = fd;
     v->bps = 1u << b[108];
     v->spc = 1u << b[109];
     memcpy(&v->fat_off, b + 80, 4);
     memcpy(&v->heap_off, b + 88, 4);
     memcpy(&v->root, b + 96, 4);
+    if (cl_count == 0 || cl_count > 0xFFFFFFF5u - 2 || v->fat_off < 24 || fat_len == 0 ||
+        (uint64_t)fat_len * v->bps < ((uint64_t)cl_count + 2) * 4 ||
+        v->heap_off < (uint64_t)v->fat_off + fat_len ||
+        (uint64_t)v->heap_off + (uint64_t)cl_count * v->spc > vol_len) { close(fd); return -1; }
+    v->clmax = cl_count + 2;
+    if (v->root < 2 || v->root >= v->clmax) { close(fd); return -1; }
     return 0;
 }
 
@@ -333,12 +349,21 @@ static void dm_init(struct dm_ioctl *h, size_t size, const char *name) {
     strncpy(h->name, name, sizeof h->name - 1);
 }
 
+/* Файл помещается в разделе: первый кластер настоящий и кластеров не больше, чем всего на разделе */
+static int extent_ok(struct vol *v, uint32_t first, uint64_t len, int nofat) {
+    uint64_t csz = (uint64_t)v->spc * v->bps, need = (len + csz - 1) / csz;
+    if (first < 2 || first >= v->clmax || need > (uint64_t)v->clmax - 2) return 0;
+    if (nofat && (uint64_t)first + need > v->clmax) return 0;
+    return 1;
+}
+
 /* Собрать виртуальный диск /dev/mapper/<name> из кусков файла. Возвращает 0 и путь в out. */
 static int dm_linear(struct vol *v, const char *dev, uint32_t first, uint64_t len, const char *name, char *out) {
     struct stat st;
     if (fstat(v->fd, &st) < 0) return -1;
     unsigned ma = major(st.st_rdev), mi = minor(st.st_rdev);
     uint64_t csz = (uint64_t)v->spc * v->bps, need = (len + csz - 1) / csz;
+    if (!extent_ok(v, first, len, 0)) return -1;
     /* сколько непрерывных кусков */
     size_t runs = 1;
     uint32_t c = first;
@@ -518,7 +543,7 @@ int main(int argc, char **argv) {
         p += n;
         while (*p == '/') p++;
     }
-    if (isdir || clen == 0) return 3;
+    if (isdir || clen == 0 || !extent_ok(&v, cur, clen, cnofat)) return 3;
 
     /* Файл должен лежать подряд: loop умеет только одно смещение */
     uint64_t csz = (uint64_t)v.spc * v.bps, need = (clen + csz - 1) / csz;

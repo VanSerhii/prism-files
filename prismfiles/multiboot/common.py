@@ -6,7 +6,7 @@ import re
 DATA_LABEL = "PRISMBOOT"
 EFI_LABEL = "PRISM_EFI"
 DIR = "prism-multiboot"
-MENU_VER = 19          # меняется, когда меняется устройство меню: флешки с прежним меню обновятся сами
+MENU_VER = 20          # меняется, когда меняется устройство меню: флешки с прежним меню обновятся сами
 ISO_DIR = "iso"
 
 
@@ -27,12 +27,54 @@ def _mb_log(text):
     logfile.write("multiboot: " + str(text))
 
 
+def _safe_rel(name):
+    """Путь внутри раздела флешки из файла состояния на ней же (win.json, sstr.json) или '' — если он может
+    указать за пределы раздела: абсолютный, с «..», «.», пустыми частями, обратной косой чертой или служебными
+    символами. Списку на съёмном носителе не доверяем: его мог записать кто угодно."""
+    if not isinstance(name, str) or not name or name.startswith("/") or "\\" in name:
+        return ""
+    if any(ord(c) < 32 or c == "\x7f" for c in name):
+        return ""
+    parts = name.split("/")
+    if any(p in ("", ".", "..") for p in parts):
+        return ""
+    return name
+
+
+def _inside(root, path):
+    """True — path (с раскрытыми ссылками) лежит внутри root."""
+    r = os.path.realpath(root)
+    return os.path.commonpath([r, os.path.realpath(path)]) == r
+
+
 def _rm(mnt, names):
+    """Удалить файлы на разделе флешки. Только обычные файлы и только внутри mnt — даже если список подменён."""
     for n in names:
+        n = _safe_rel(n)
+        if not n:
+            continue
+        full = os.path.join(mnt, n)
         try:
-            os.remove(os.path.join(mnt, n))
-        except OSError:
+            if os.path.islink(full) or not os.path.isfile(full) or not _inside(mnt, full):
+                continue
+            os.remove(full)
+        except (OSError, ValueError):
             pass
+
+
+def _state_files(data):
+    """Список файлов из файла состояния: только безопасные относительные пути."""
+    files = data.get("files", []) if isinstance(data, dict) else []
+    if not isinstance(files, list):
+        return []
+    return [n for n in (_safe_rel(x) for x in files) if n]
+
+
+def grub_str(text):
+    """Строка для GRUB в двойных кавычках: экранирует \\, " и $ (иначе GRUB подставит переменную),
+    управляющие символы убирает — перевод строки внутри кавычек начал бы новую команду."""
+    text = "".join(c for c in str(text) if ord(c) >= 32 and c != "\x7f")
+    return text.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$")
 
 
 def _ascii(text):
