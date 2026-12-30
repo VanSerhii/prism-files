@@ -28,7 +28,9 @@ jobs:
       - name: Описание из CHANGELOG
         run: |
           V="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' prismfiles/__init__.py)"
-          awk -v v="## $V" '$0==v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md
+          # короткое оформленное описание, если есть (packaging/release-notes/<версия>.md), иначе — раздел CHANGELOG
+          if [ -f "packaging/release-notes/$V.md" ]; then cp "packaging/release-notes/$V.md" notes.md
+          else awk -v v="## $V" '$0==v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md; fi
       - name: Выпуск на GitHub
         if: startsWith(github.ref, 'refs/tags/v')
         env:
