@@ -217,6 +217,8 @@ Prism Files — Copyright (C) 2026 [VanSerhii](https://github.com/VanSerhii).
 
 Сторонние компоненты и товарные знаки перечислены в [`THIRD_PARTY.md`](THIRD_PARTY.md). Названия Windows, Ubuntu, Linux Mint и других продуктов принадлежат их владельцам и используются только для описания совместимости. Для разработчиков: [`DEVELOPING.md`](DEVELOPING.md).
 
+Если программа пригодилась, поставьте звезду или [напишите, чего не хватает](https://github.com/VanSerhii/prism-files/issues).
+
 ## Автор
 
 VanSerhii — [GitHub](https://github.com/VanSerhii) · [YouTube](https://www.youtube.com/@VanSerhii)
@@ -241,5 +243,7 @@ VanSerhii — [GitHub](https://github.com/VanSerhii) · [YouTube](https://www.yo
 The interface and the built-in help are available in 10 languages.
 
 Install the `.deb` from [Releases](https://github.com/VanSerhii/prism-files/releases), or run `./install.sh` from a clone. The program is free software under the **GNU GPL v3 or later** with additional terms under GPLv3 section 7 (`NOTICE`): keep the attribution "Based on Prism Files by VanSerhii" and mark modified versions as modified. Third-party components and trademarks are listed in [`THIRD_PARTY.md`](THIRD_PARTY.md).
+
+If you find the program useful, star the repository or [tell me what is missing](https://github.com/VanSerhii/prism-files/issues).
 
 Author: VanSerhii — [GitHub](https://github.com/VanSerhii) · [YouTube](https://www.youtube.com/@VanSerhii)
