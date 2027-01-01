@@ -225,6 +225,10 @@ VanSerhii — [GitHub](https://github.com/VanSerhii) · [YouTube](https://www.yo
 
 ## In English
 
+<p align="center">
+  <a href="https://youtu.be/zKmaOPosL0U"><img src="docs/screenshots/youtube-en.webp" alt="Video: Prism Files in 2 minutes" width="560"></a>
+</p>
+
 **Prism Files** is a file manager for Ubuntu 24.04+ and Linux Mint 22+, built with Qt 6. It brings tabs, a breadcrumb address bar, visual copying and colour tags familiar from Windows Explorer and the Deepin file manager. Other features:
 
 - dual panes with folder compare and sync;
